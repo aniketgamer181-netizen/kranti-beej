@@ -23,31 +23,31 @@ def optimize_images():
         with Image.open(jpg) as im:
             im = im.convert("RGB")
             if stem == "hero-farmer":
-                # Desktop hero (1400w) + Mobile hero (768w)
-                for width, suffix in [(1400, ""), (768, "-768")]:
+                # Desktop hero (1344w), Tablet (768w), Mobile (480w)
+                for width, suffix, qual in [(1344, "", 74), (768, "-768", 74), (480, "-480", 74)]:
                     copy_im = im.copy()
                     copy_im.thumbnail((width, width), Image.Resampling.LANCZOS)
                     out = IMG_DIR / f"{stem}{suffix}.webp"
-                    copy_im.save(out, format="WEBP", quality=82, method=6)
+                    copy_im.save(out, format="WEBP", quality=qual, method=6)
                     if suffix == "":
                         after_total += out.stat().st_size
                     print(f"  {jpg.name} -> {out.name} ({copy_im.size[0]}x{copy_im.size[1]}, {out.stat().st_size/1024:.1f} KB)")
             elif stem == "about-store":
-                for width, suffix in [(1200, ""), (640, "-640")]:
+                for width, suffix, qual in [(1200, "", 75), (640, "-640", 75)]:
                     copy_im = im.copy()
                     copy_im.thumbnail((width, width), Image.Resampling.LANCZOS)
                     out = IMG_DIR / f"{stem}{suffix}.webp"
-                    copy_im.save(out, format="WEBP", quality=82, method=6)
+                    copy_im.save(out, format="WEBP", quality=qual, method=6)
                     if suffix == "":
                         after_total += out.stat().st_size
                     print(f"  {jpg.name} -> {out.name} ({copy_im.size[0]}x{copy_im.size[1]}, {out.stat().st_size/1024:.1f} KB)")
             else:
-                # Category & product card images: 600x600 WebP + 180x180 circle thumb WebP
-                for width, suffix in [(600, ""), (180, "-thumb")]:
+                # Category & product card images: 600x600 WebP + 160x160 circle thumb WebP
+                for width, suffix, qual in [(600, "", 75), (160, "-thumb", 72)]:
                     copy_im = im.copy()
                     copy_im.thumbnail((width, width), Image.Resampling.LANCZOS)
                     out = IMG_DIR / f"{stem}{suffix}.webp"
-                    copy_im.save(out, format="WEBP", quality=82, method=6)
+                    copy_im.save(out, format="WEBP", quality=qual, method=6)
                     if suffix == "":
                         after_total += out.stat().st_size
                     print(f"  {jpg.name} -> {out.name} ({copy_im.size[0]}x{copy_im.size[1]}, {out.stat().st_size/1024:.1f} KB)")
