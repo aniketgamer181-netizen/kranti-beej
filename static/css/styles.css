@@ -1162,6 +1162,50 @@ button, input, select, textarea { font-family: inherit; }
 }
 .photo-report-sec ul { margin: 6px 0 0; padding-left: 18px; }
 
+/* Contact Page Website QR Code Section */
+.contact-qr-card {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 28px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--bg-cream) 100%);
+  border: 1px solid var(--border-mid);
+}
+.contact-qr-box {
+  flex-shrink: 0;
+  padding: 12px;
+  background: #ffffff;
+  border: 2px solid var(--forest-900);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.contact-qr-box svg {
+  display: block;
+  width: 196px;
+  height: 196px;
+}
+.contact-qr-info { flex: 1; min-width: 0; }
+.contact-qr-url {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--forest-100);
+  color: var(--forest-900);
+  font-size: 0.84rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+@media (max-width: 640px) {
+  .contact-qr-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  .contact-qr-box svg { width: 170px; height: 170px; }
+  .contact-qr-info > div[style*="display:flex"] { justify-content: center; }
+}
+
 /* Page-specific desktop grids (collapse cleanly on mobile) */
 .grid-shop-3, .grid-cat-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-checkout { grid-template-columns: 1.25fr 0.9fr; }

@@ -11,6 +11,7 @@ from app.config import BASE_DIR, settings
 from app.database import db_manager
 from app.routers import admin, ai, auth, catalog, enquiries, orders, reviews, weather
 from app.services.backup import backup_scheduler_loop
+from app.services.qr_code import build_website_qr_url, generate_qr_svg
 
 
 @asynccontextmanager
@@ -80,6 +81,17 @@ async def health():
 @app.get("/api/health/db")
 async def health_db():
     return await db_manager.health_check()
+
+
+@app.get("/api/website-qr.svg")
+async def download_website_qr_svg(request: Request):
+    qr_url = build_website_qr_url(str(request.base_url))
+    svg = generate_qr_svg(qr_url, size=360)
+    return Response(
+        content=svg.encode("utf-8"),
+        media_type="image/svg+xml",
+        headers={"Content-Disposition": 'attachment; filename="KRANTI-BEEJ-Website-QR.svg"'},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -269,6 +281,9 @@ async def page_contact(request: Request):
         "Contact Us | KRANTI BEEJ Rewa (9009397520)",
         "Visit Kranti E Fasal Krishi Seva Kendra on Beeda Semaria Road, next to J.J. Convent School, District Rewa, Madhya Pradesh, or call 9009397520.",
     )
+    website_qr_url = build_website_qr_url(str(request.base_url))
+    ctx["website_qr_url"] = website_qr_url
+    ctx["website_qr_svg"] = generate_qr_svg(website_qr_url, size=220)
     return templates.TemplateResponse(request=request, name="contact.html", context=ctx)
 
 

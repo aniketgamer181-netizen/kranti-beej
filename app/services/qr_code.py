@@ -14,17 +14,20 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from app.config import settings
 
 
+def build_website_qr_url(request_base_url: Optional[str] = None) -> str:
+    """Resolve the deployed live website URL for the public KRANTI BEEJ QR code."""
+    site = (settings.SITE_URL or "").strip().rstrip("/")
+    req_base = (request_base_url or "").strip().rstrip("/")
+    if req_base and (not site or "127.0.0.1" in site or "localhost" in site):
+        return req_base
+    return site or req_base or "http://127.0.0.1:8000"
+
+
 def build_product_qr_url(product_id: str, request_base_url: Optional[str] = None) -> str:
     """Build a permanent, immutable product detail URL using product_id.
     Remains valid even if product name, price, brand, or slug is edited later.
     """
-    site = (settings.SITE_URL or "").strip().rstrip("/")
-    req_base = (request_base_url or "").strip().rstrip("/")
-    # Prefer request host when SITE_URL is still local dev default (e.g., on Render)
-    if req_base and (not site or "127.0.0.1" in site or "localhost" in site):
-        base = req_base
-    else:
-        base = site or req_base or "http://127.0.0.1:8000"
+    base = build_website_qr_url(request_base_url)
     return f"{base}/product/{product_id}"
 
 
