@@ -41,6 +41,18 @@ def optimize_images():
                     if suffix == "":
                         after_total += out.stat().st_size
                     print(f"  {jpg.name} -> {out.name} ({copy_im.size[0]}x{copy_im.size[1]}, {out.stat().st_size/1024:.1f} KB)")
+            elif stem == "kranti-beej-shop":
+                # Original real shop photograph: preserve full resolution & sharpness without cropping
+                for max_w, suffix, qual in [(None, "", 85), (360, "-360", 82)]:
+                    copy_im = im.copy()
+                    if max_w and copy_im.size[0] > max_w:
+                        new_h = round(copy_im.size[1] * (max_w / copy_im.size[0]))
+                        copy_im = copy_im.resize((max_w, new_h), Image.Resampling.LANCZOS)
+                    out = IMG_DIR / f"{stem}{suffix}.webp"
+                    copy_im.save(out, format="WEBP", quality=qual, method=6)
+                    if suffix == "":
+                        after_total += out.stat().st_size
+                    print(f"  {jpg.name} -> {out.name} ({copy_im.size[0]}x{copy_im.size[1]}, {out.stat().st_size/1024:.1f} KB)")
             else:
                 # Category & product card images: 600x600 WebP + 160x160 circle thumb WebP
                 for width, suffix, qual in [(600, "", 75), (160, "-thumb", 72)]:

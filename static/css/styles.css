@@ -946,6 +946,46 @@ main p a {
 }
 .detail-image-box img { width: 100%; height: 100%; object-fit: cover; }
 
+/* Original Store Photograph Showcase */
+.our-store-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 430px) 1fr;
+  gap: 40px;
+  align-items: center;
+}
+.our-store-photo-frame {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-white);
+  box-shadow: var(--shadow-md);
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}
+.our-store-photo-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.our-store-caption {
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: var(--ink-500);
+  background: var(--bg-cream-alt);
+  border-top: 1px solid var(--border-soft);
+  text-align: center;
+}
+@media (max-width: 820px) {
+  .our-store-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .our-store-photo-frame {
+    max-width: 380px;
+  }
+}
+
 .spec-table {
   width: 100%;
   border-collapse: collapse;
