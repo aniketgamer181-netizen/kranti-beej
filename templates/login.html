@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">CUSTOMER ACCESS</span>
+    <h1>Login &amp; Registration</h1>
+    <p>Sign in to view your order history and synced wishlist, or create a new farmer account in seconds.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width:520px;">
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px;">
+        <button id="tabLoginBtn" type="button" class="btn btn-primary btn-sm">Login</button>
+        <button id="tabRegisterBtn" type="button" class="btn btn-outline btn-sm">Register</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input id="loginEmail" class="form-control" type="email" required placeholder="farmer@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" class="form-control" type="password" required placeholder="Enter your password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <form id="registerForm" style="display:none;">
+        <div class="form-group">
+          <label for="regName">Full Name *</label>
+          <input id="regName" class="form-control" type="text" required placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address *</label>
+          <input id="regEmail" class="form-control" type="email" required placeholder="farmer@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="regPhone">Mobile Number *</label>
+          <input id="regPhone" class="form-control" type="tel" required placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group">
+          <label for="regAddress">Address (Optional)</label>
+          <input id="regAddress" class="form-control" type="text" placeholder="District Rewa, Madhya Pradesh" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (min 6 characters) *</label>
+          <input id="regPassword" class="form-control" type="password" minlength="6" required placeholder="Create a strong password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Farmer Account</button>
+      </form>
+
+      <div id="authFeedback" style="margin-top:14px;"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | KRANTI BEEJ</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/admin.css" />
+</head>
+<body>
+  <!-- Secure Admin Login View -->
+  <div id="adminLoginScreen" class="admin-login-wrap">
+    <div class="admin-login-card">
+      <div style="font-size:0.78rem;font-weight:700;color:#9f711c;letter-spacing:0.1em;text-transform:uppercase;">KRANTI BEEJ • क्रान्ति बीज</div>
+      <h1 style="margin:6px 0 8px;font-size:1.65rem;color:#143325;">Shopkeeper Admin Login</h1>
+      <p style="margin:0 0 22px;font-size:0.86rem;color:#5f6c64;">Protected management portal for Kranti E Fasal Krishi Seva Kendra, Rewa.</p>
+      <form id="adminLoginForm">
+        <div style="margin-bottom:14px;">
+          <label for="admEmail">Admin Email</label>
+          <input id="admEmail" class="form-control" type="email" required placeholder="admin@krantibeej.in" />
+        </div>
+        <div style="margin-bottom:18px;">
+          <label for="admPassword">Password</label>
+          <input id="admPassword" class="form-control" type="password" required placeholder="Enter admin password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Sign In to Dashboard</button>
+      </form>
+      <div style="margin-top:12px;text-align:right;">
+        <button type="button" id="toggleAdminResetBtn" style="background:none;border:none;color:#9f711c;font-size:0.8rem;font-weight:700;cursor:pointer;">Forgot / Reset Password?</button>
+      </div>
+      <form id="adminResetForm" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid #e3dccd;">
+        <div style="margin-bottom:10px;">
+          <label for="rstEmail">Admin Email</label>
+          <input id="rstEmail" class="form-control" type="email" required placeholder="admin@krantibeej.in" />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="rstKey">Server Recovery Key (.env)</label>
+          <input id="rstKey" class="form-control" type="password" required placeholder="Enter ADMIN_RECOVERY_KEY" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label for="rstNewPass">New Password (min 8 chars)</label>
+          <input id="rstNewPass" class="form-control" type="password" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center;">Reset Admin Password</button>
+      </form>
+      <div id="adminLoginError" style="color:#b43c32;font-size:0.84rem;margin-top:12px;"></div>
+      <div style="margin-top:18px;font-size:0.82rem;text-align:center;">
+        <a href="/" style="color:#143325;font-weight:600;">← Back to KRANTI BEEJ Storefront</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated Admin Shell -->
+  <div id="adminShell" class="admin-shell" style="display:none;">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <h2>KRANTI BEEJ</h2>
+        <small>Shopkeeper Control Panel</small>
+      </div>
+      <button class="nav-item active" data-tab="overview">📊 Overview &amp; Sales</button>
+      <button class="nav-item" data-tab="products">🌱 Products &amp; Stock</button>
+      <button class="nav-item" data-tab="orders">📦 Orders Management</button>
+      <button class="nav-item" data-tab="categories">🗂️ Categories</button>
+      <button class="nav-item" data-tab="offers">🏷️ Offers</button>
+      <button class="nav-item" data-tab="banners">🖼️ Website Banners</button>
+      <button class="nav-item" data-tab="customers">👥 Customers</button>
+      <button class="nav-item" data-tab="reviews">⭐ Reviews Moderation</button>
+      <button class="nav-item" data-tab="enquiries">✉️ Enquiries</button>
+      <button class="nav-item" data-tab="backups">💾 Backups &amp; Security</button>
+      <button class="nav-item" data-tab="shop">🏪 Shop &amp; Maps Info</button>
+      <div style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;gap:8px;">
+        <a href="/" class="nav-item" style="text-decoration:none;">↗ View Live Website</a>
+        <button id="adminLogoutBtn" class="nav-item" style="color:#f5b0a8;">⎋ Logout</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <div>
+          <h1 id="adminViewTitle" style="margin:0;font-size:1.5rem;color:#143325;">Dashboard Overview</h1>
+          <small id="adminStatusMeta" style="color:#5f6c64;">Manage your entire store without editing code.</small>
+        </div>
+        <div id="adminToast" style="font-size:0.86rem;font-weight:700;color:#216e45;"></div>
+      </div>
+
+      <div id="adminContent"></div>
+    </main>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- 1. Cinematic Hero Banner -->
+<section class="hero-wrap">
+  <div class="container">
+    <div class="hero-card">
+      <img id="heroBannerImg" src="/static/images/hero-farmer.jpg" alt="Indian farmer in lush fields - KRANTI BEEJ Rewa" class="hero-bg" />
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-badge" data-i18n="hero_badge">Kranti E Fasal Krishi Seva Kendra • Rewa, MP</div>
+        <h1 id="heroBannerTitle" class="hero-title">Trusted Seeds &amp; Modern Farming Care for Every Harvest</h1>
+        <p id="heroBannerSubtitle" class="hero-desc">
+          Serving Rewa farmers with seeds, paddy &amp; wheat varieties, fertilizers, crop protection, organic inputs, and direct WhatsApp order support.
+        </p>
+        <div class="hero-actions">
+          <a href="/shop" class="btn btn-gold" data-i18n="hero_shop_btn">Shop Now</a>
+          <a href="/ai-assistant" class="btn btn-light" data-i18n="hero_advice_btn">Crop Advice</a>
+        </div>
+        <div class="hero-trust-strip">
+          <div><strong>Beeda Semaria Road</strong>Next to J.J. Convent School, Rewa</div>
+          <div><strong>Direct WhatsApp Orders</strong>Call / Msg: 9009397520</div>
+          <div><strong>Hindi &amp; English AI Help</strong>Safe Crop Guidance</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Circular Product Category Navigation -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="cat_eyebrow">Browse By Category</span>
+        <h2 class="section-title" data-i18n="cat_title">Complete Agricultural Categories</h2>
+      </div>
+      <a href="/categories" class="btn btn-outline btn-sm" data-i18n="cat_view_all">All Categories</a>
+    </div>
+    <div id="homeCategoryCircles" class="cat-circle-grid"></div>
+  </div>
+</section>
+
+<!-- 3. Live Weather & Crop Alert Banner -->
+<section class="section" style="padding-top:0;">
+  <div class="container">
+    <div id="homeWeatherBanner" class="weather-banner">
+      <div class="weather-main">
+        <div>
+          <span class="eyebrow" style="color:#f6dca2;">Live Weather • Rewa, MP</span>
+          <div class="weather-temp" id="weatherTemp">--°C</div>
+          <div class="weather-meta" id="weatherCond">Loading live meteorological data...</div>
+          <div class="weather-stats" id="weatherStats"></div>
+        </div>
+      </div>
+      <div class="weather-alert-box" id="weatherAlertBox">
+        <p class="weather-alert-title">Agricultural Weather Advisory</p>
+        <p class="weather-alert-desc">Fetching current weather conditions and rain forecast for District Rewa...</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Special Offers Section -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="offers_eyebrow">Store Notices &amp; Seasonal Highlights</span>
+        <h2 class="section-title" data-i18n="offers_title">Special Offers &amp; Pre-Booking</h2>
+      </div>
+      <a href="/shop" class="btn btn-outline btn-sm" data-i18n="view_all_products">View All Products</a>
+    </div>
+    <div id="homeOffersGrid" class="offers-grid"></div>
+  </div>
+</section>
+
+<!-- 5. Trending Products -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="trending_eyebrow">Farmer Favourites</span>
+        <h2 class="section-title" data-i18n="trending_title">Trending Agricultural Products</h2>
+      </div>
+      <a href="/shop" class="btn btn-outline btn-sm" data-i18n="view_all_products">View All Products</a>
+    </div>
+    <div id="homeTrendingGrid" class="products-grid"></div>
+  </div>
+</section>
+
+<!-- 6. AI Agriculture Assistant Banner -->
+<section class="section" style="padding-top:10px;">
+  <div class="container">
+    <div class="ai-banner">
+      <div>
+        <span class="eyebrow" style="color:#f6dca2;" data-i18n="ai_eyebrow">Smart Krishi Guidance</span>
+        <h2 data-i18n="ai_title">Ask Our AI Agriculture Assistant in Hindi or English</h2>
+        <p style="color:rgba(250,247,240,0.88);margin:0;" data-i18n="ai_desc">
+          Get practical guidance on seed selection, soil nutrition, irrigation schedules, weather precautions, and upload crop photos for safe preliminary observations.
+        </p>
+        <div class="ai-feature-list">
+          <div>✓ Hindi &amp; English Q&amp;A</div>
+          <div>✓ Crop Photo Observation</div>
+          <div>✓ Seed &amp; Irrigation Tips</div>
+          <div>✓ Label-First Safety Advice</div>
+        </div>
+        <a href="/ai-assistant" class="btn btn-gold" data-i18n="ai_cta">Open AI Agriculture Assistant</a>
+      </div>
+      <div class="ai-preview-card">
+        <div style="font-size:0.78rem;color:#f6dca2;font-weight:700;margin-bottom:10px;">EXAMPLE FARMER QUERY</div>
+        <div style="background:rgba(255,255,255,0.12);padding:12px 14px;border-radius:12px;font-size:0.88rem;margin-bottom:12px;">
+          “रीवा क्षेत्र में गेहूँ की सिंचाई की प्रमुख अवस्थाएं कौन-सी हैं?”
+        </div>
+        <div style="background:rgba(14,36,27,0.65);padding:12px 14px;border-radius:12px;font-size:0.84rem;color:#e8f2ec;border-left:3px solid #d1a54c;">
+          गेहूँ में ताज मूल अवस्था (बुवाई के 20–25 दिन), कल्ले फूटने, गाभा और दाना भरने की अवस्था पर नमी बनाए रखना अत्यंत महत्वपूर्ण है...
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Best-Selling Products -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="best_eyebrow">Essential Farm Inputs</span>
+        <h2 class="section-title" data-i18n="best_title">Best-Selling Showcase</h2>
+      </div>
+      <a href="/shop" class="btn btn-outline btn-sm" data-i18n="view_all_products">View All Products</a>
+    </div>
+    <div id="homeBestsellerGrid" class="products-grid"></div>
+  </div>
+</section>
+
+<!-- 8. Why Choose KRANTI BEEJ -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="why_eyebrow">The Kranti Beej Promise</span>
+        <h2 class="section-title" data-i18n="why_title">Why Farmers Choose KRANTI BEEJ</h2>
+      </div>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🌾</div>
+        <h3>Genuine Store Guidance</h3>
+        <p>Direct local accountability from Kranti E Fasal Krishi Seva Kendra, Proprietor Sachin Singh, District Rewa.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Easy WhatsApp Ordering</h3>
+        <p>Submit order requests online or directly on WhatsApp (9009397520) and confirm availability before pickup or delivery.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🛡️</div>
+        <h3>Responsible Farming Safety</h3>
+        <p>Label-first crop protection guidance, soil-health focus, and transparent product information with no misleading claims.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌦️</div>
+        <h3>Live Weather &amp; AI Support</h3>
+        <p>Real-time Rewa meteorological updates and bilingual Hindi/English AI guidance tailored for local farming seasons.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Customer Reviews & Ratings (Verified & Admin-Moderated) -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow" data-i18n="testi_eyebrow">Community Trust</span>
+        <h2 class="section-title" data-i18n="testi_title">Verified Customer Reviews</h2>
+        <p id="homeReviewSummary" class="section-subtitle"></p>
+      </div>
+      <button type="button" id="toggleStoreReviewBtn" class="btn btn-outline btn-sm" data-i18n="btn_write_review">Write a Review</button>
+    </div>
+
+    <form id="storeReviewForm" class="card" style="display:none;max-width:640px;margin-bottom:24px;">
+      <h3 style="font-family:var(--font-serif);margin-top:0;" data-i18n="review_form_title">Submit a Verified Store Review</h3>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="srRating" data-i18n="label_rating">Rating (1–5 Stars) *</label>
+          <select id="srRating" class="form-control" required>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="srTitle" data-i18n="label_review_title">Review Title</label>
+          <input id="srTitle" class="form-control" type="text" maxlength="120" placeholder="Short summary" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="srComment" data-i18n="label_review_comment">Your Experience *</label>
+        <textarea id="srComment" class="form-control" rows="3" minlength="10" required placeholder="Share your genuine experience with Kranti E Fasal Krishi Seva Kendra..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn_submit_review">Submit for Approval</button>
+      <div id="storeReviewFeedback" style="margin-top:10px;"></div>
+    </form>
+
+    <div id="homeReviewsGrid" class="testimonials-grid"></div>
+  </div>
+</section>
+
+<!-- 10. Newsletter Section -->
+<section class="section">
+  <div class="container">
+    <div class="newsletter-box">
+      <div style="max-width:520px;">
+        <span class="eyebrow">Stay Informed</span>
+        <h2 class="section-title" style="font-size:2rem;" data-i18n="news_title">Get Seasonal Crop &amp; Weather Alerts</h2>
+        <p class="section-subtitle" style="margin-top:6px;" data-i18n="news_desc">Receive Kharif &amp; Rabi sowing reminders and store availability updates from Kranti E Fasal Krishi Seva Kendra.</p>
+      </div>
+      <form id="newsletterForm" class="newsletter-form">
+        <input id="newsletterInput" type="text" required placeholder="Enter phone number or email..." />
+        <button type="submit" class="btn btn-primary" data-i18n="news_btn">Subscribe</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

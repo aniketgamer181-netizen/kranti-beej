@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">STORE POLICIES</span>
+    {% if policy_type == 'privacy' %}
+      <h1>Privacy Policy</h1>
+      <p>How KRANTI BEEJ (Kranti E Fasal Krishi Seva Kendra) handles and protects customer information.</p>
+    {% elif policy_type == 'terms' %}
+      <h1>Terms &amp; Conditions</h1>
+      <p>Terms governing browsing, order requests, and use of KRANTI BEEJ digital services.</p>
+    {% else %}
+      <h1>Return &amp; Refund Policy</h1>
+      <p>Clear return, exchange, and order cancellation terms for agricultural products.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width:860px;">
+    <div class="card" style="line-height:1.8;">
+      {% if policy_type == 'privacy' %}
+        <h2>1. Information We Collect</h2>
+        <p>When you register an account, submit an order request, subscribe to seasonal alerts, or contact KRANTI BEEJ, we collect only the details you provide—such as your name, phone number, optional email, and delivery/contact address.</p>
+        <h2>2. How We Use Information</h2>
+        <p>Your information is used strictly to respond to enquiries, review and fulfill agricultural order requests, provide order tracking updates, and share requested seasonal farming alerts.</p>
+        <h2>3. Data Security &amp; AI Privacy</h2>
+        <p>Account passwords are stored using secure bcrypt hashing and authenticated via JWT tokens. Crop photos uploaded to the AI Agriculture Assistant are processed solely to generate preliminary agricultural guidance and are not sold to third parties.</p>
+        <h2>4. Contact for Privacy Requests</h2>
+        <p>For data updates or deletion requests, contact Proprietor Sachin Singh at Kranti E Fasal Krishi Seva Kendra, Beeda Semaria Road, Next to J.J. Convent School, District Rewa, Madhya Pradesh, or call 9009397520.</p>
+      {% elif policy_type == 'terms' %}
+        <h2>1. Order Requests &amp; Shopkeeper Confirmation</h2>
+        <p>Submitting a checkout form or WhatsApp message on KRANTI BEEJ constitutes an <strong>order request</strong>, not a binding confirmed sale. An order is confirmed only after Kranti E Fasal Krishi Seva Kendra verifies inventory, applicable pricing, and explicitly accepts the request.</p>
+        <h2>2. Product Information &amp; Availability</h2>
+        <p>All product listings, prices, and stock availability are managed directly by Kranti E Fasal Krishi Seva Kendra. Always confirm batch, expiry, and official manufacturer label details before agricultural use.</p>
+        <h2>3. Payment Policy</h2>
+        <p>No unauthorized online payment gateway is integrated on this website. Payment is settled only upon shopkeeper confirmation via store pickup or agreed local arrangement.</p>
+        <h2>4. AI Agriculture Assistant Disclaimer</h2>
+        <p>AI responses are educational guidance only and do not substitute for laboratory testing, product label instructions, or advice from a qualified agricultural officer.</p>
+      {% else %}
+        <h2>1. Eligibility for Return or Replacement</h2>
+        <p>Unopened, sealed agricultural products (seeds, fertilizers, crop protection bottles, or equipment) in original saleable condition with valid store bill may be requested for return or replacement within 7 days of purchase, subject to physical inspection at Kranti E Fasal Krishi Seva Kendra, Rewa.</p>
+        <h2>2. Non-Returnable Items</h2>
+        <p>Opened seed packets, broken seals, expired items damaged due to improper post-purchase storage, or used chemical containers cannot be returned for safety and quality reasons.</p>
+        <h2>3. Order Request Cancellation</h2>
+        <p>Any order request that has not yet been dispatched or collected can be cancelled free of charge by calling or messaging 9009397520 with your Order ID.</p>
+        <h2>4. Refund Processing</h2>
+        <p>Approved refunds for paid in-store or local orders are issued directly at the store counter or through the mutually agreed refund method upon verification.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

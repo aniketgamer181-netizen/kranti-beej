@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ meta_title }}</title>
+  <meta name="description" content="{{ meta_description }}" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="{{ site_url }}{{ request.url.path }}" />
+  {% if google_site_verification %}
+  <meta name="google-site-verification" content="{{ google_site_verification }}" />
+  {% endif %}
+
+  <!-- Open Graph & Twitter Metadata -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="KRANTI BEEJ (क्रान्ति बीज)" />
+  <meta property="og:title" content="{{ meta_title }}" />
+  <meta property="og:description" content="{{ meta_description }}" />
+  <meta property="og:url" content="{{ site_url }}{{ request.url.path }}" />
+  <meta property="og:image" content="{{ site_url }}/static/images/hero-farmer.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ meta_title }}" />
+  <meta name="twitter:description" content="{{ meta_description }}" />
+
+  <!-- Google Fonts: Editorial Serif + Modern UI Sans + Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/static/css/styles.css" />
+
+  <!-- Verified LocalBusiness Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "KRANTI BEEJ (क्रान्ति बीज) - Kranti E Fasal Krishi Seva Kendra",
+    "url": "{{ site_url }}",
+    "image": "{{ site_url }}/static/images/hero-farmer.jpg",
+    "telephone": "+91-9009397520",
+    "founder": {
+      "@type": "Person",
+      "name": "Sachin Singh"
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Beeda Semaria Road, Next to J.J. Convent School",
+      "addressLocality": "Rewa",
+      "addressRegion": "Madhya Pradesh",
+      "addressCountry": "IN"
+    },
+    "areaServed": "District Rewa, Madhya Pradesh",
+    "openingHours": "Mo-Su 08:00-20:00"
+  }
+  </script>
+</head>
+<body data-page="{{ page_id }}">
+  <!-- Top Announcement Bar -->
+  <div class="announcement-bar">
+    <div class="container announcement-inner">
+      <div class="announcement-text">
+        <span class="announcement-dot"></span>
+        <span id="announcementText">{{ shop.announcement_en or 'Kranti E Fasal Krishi Seva Kendra, Rewa • Call / WhatsApp: 9009397520' }}</span>
+      </div>
+      <div class="announcement-actions">
+        <a href="tel:9009397520">📞 9009397520</a>
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="hi">हिंदी</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Premium Navigation Header -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-main">
+        <a href="/" class="brand-lockup" aria-label="KRANTI BEEJ Home">
+          <div class="brand-emblem">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f6dca2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22V8"/>
+              <path d="M12 8C12 4.5 15 2 19 2c0 4-2.5 7-7 6Z"/>
+              <path d="M12 12C12 8.5 9 6 5 6c0 4 2.5 7 7 6Z"/>
+              <path d="M8 22h8"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">KRANTI BEEJ</span>
+            <span class="brand-sub">क्रान्ति बीज • रीवा, म.प्र.</span>
+          </div>
+        </a>
+
+        <form id="headerSearchForm" class="header-search" role="search">
+          <input id="headerSearchInput" type="search" data-i18n="search_placeholder" placeholder="Search seeds, paddy, wheat, fertilizers, sprayers..." />
+          <button type="submit" aria-label="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+        </form>
+
+        <div class="header-icons">
+          <a id="headerAccountLink" href="/login" class="icon-btn">
+            <span>👤</span>
+            <span class="btn-label" data-i18n="account">Account</span>
+          </a>
+          <a href="/account#wishlist" class="icon-btn">
+            <span>♥</span>
+            <span class="btn-label" data-i18n="wishlist">Wishlist</span>
+            <span id="headerWishCount" class="badge-count">0</span>
+          </a>
+          <a href="/cart" class="icon-btn">
+            <span>🛒</span>
+            <span class="btn-label" data-i18n="cart">Cart</span>
+            <span id="headerCartCount" class="badge-count">0</span>
+          </a>
+          <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu">☰</button>
+        </div>
+      </div>
+
+      <nav id="headerNav" class="header-nav" aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="/" class="{{ 'active' if page_id == 'home' else '' }}" data-i18n="nav_home">Home</a></li>
+          <li><a href="/shop" class="{{ 'active' if page_id == 'shop' else '' }}" data-i18n="nav_shop">Shop</a></li>
+          <li><a href="/categories" class="{{ 'active' if page_id == 'categories' else '' }}" data-i18n="nav_categories">Categories</a></li>
+          <li><a href="/crop-solutions" class="{{ 'active' if page_id == 'crop_solutions' else '' }}" data-i18n="nav_crop_solutions">Crop Solutions</a></li>
+          <li><a href="/ai-assistant" class="nav-ai-pill {{ 'active' if page_id == 'ai' else '' }}" data-i18n="nav_ai">AI Agri Assistant</a></li>
+          <li><a href="/track-order" class="{{ 'active' if page_id == 'track' else '' }}" data-i18n="nav_track">Track Order</a></li>
+          <li><a href="/about" class="{{ 'active' if page_id == 'about' else '' }}" data-i18n="nav_about">About Us</a></li>
+          <li><a href="/contact" class="{{ 'active' if page_id == 'contact' else '' }}" data-i18n="nav_contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Professional Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-title" style="color:#fffdf7;margin-bottom:4px;">KRANTI BEEJ • क्रान्ति बीज</div>
+          <p style="font-size:0.86rem;color:#f6dca2;margin:0 0 12px;font-weight:600;">Kranti E Fasal Krishi Seva Kendra</p>
+          <p style="font-size:0.86rem;margin:0 0 10px;">
+            बीड़ा सेमरिया रोड, जे.जे. कॉन्वेंट स्कूल के बगल में, जिला रीवा, मध्य प्रदेश।
+          </p>
+          <p style="font-size:0.84rem;margin:0;color:rgba(220,213,197,0.85);">
+            Proprietor: <strong>Sachin Singh</strong><br />
+            Phone &amp; WhatsApp: <a href="tel:9009397520" style="color:#f6dca2;">9009397520</a>
+          </p>
+        </div>
+        <div>
+          <h4 class="footer-title">Shop Categories</h4>
+          <ul class="footer-links">
+            <li><a href="/shop?category=seeds">Seeds (बीज)</a></li>
+            <li><a href="/shop?category=paddy-seeds">Paddy Seeds (धान)</a></li>
+            <li><a href="/shop?category=wheat-seeds">Wheat Seeds (गेहूँ)</a></li>
+            <li><a href="/shop?category=fertilizers">Fertilizers (खाद)</a></li>
+            <li><a href="/shop?category=organic-products">Organic Products (जैविक)</a></li>
+            <li><a href="/shop?category=agricultural-equipment">Agri Equipment (कृषि उपकरण)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-title">Farmer Services</h4>
+          <ul class="footer-links">
+            <li><a href="/ai-assistant">AI Agriculture Assistant</a></li>
+            <li><a href="/crop-solutions">Crop Solutions</a></li>
+            <li><a href="/track-order">Track Order Request</a></li>
+            <li><a href="/account">My Account</a></li>
+            <li><a href="/about">About Kranti Beej</a></li>
+            <li><a href="/contact">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-title">Policies &amp; Store Portal</h4>
+          <ul class="footer-links">
+            <li><a href="/privacy-policy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms &amp; Conditions</a></li>
+            <li><a href="/return-refund-policy">Return &amp; Refund Policy</a></li>
+            <li><a href="/admin" style="color:#f6dca2;">Shopkeeper Admin Dashboard →</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2027 KRANTI BEEJ (Kranti E Fasal Krishi Seva Kendra, Rewa). All rights reserved.</span>
+        <span>Beeda Semaria Road, Next to J.J. Convent School, District Rewa, Madhya Pradesh</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Enquiry Button -->
+  <a class="wa-float" href="https://wa.me/919009397520?text=Namaste%20KRANTI%20BEEJ%2C%20I%20need%20help%20with%20agricultural%20products." target="_blank" rel="noopener">
+    <span>💬</span> <span>WhatsApp: 9009397520</span>
+  </a>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/js/i18n.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/pages.js"></script>
+</body>
+</html>

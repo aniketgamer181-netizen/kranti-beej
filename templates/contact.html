@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">GET IN TOUCH</span>
+    <h1>Contact KRANTI BEEJ</h1>
+    <p>Visit Kranti E Fasal Krishi Seva Kendra in Rewa, call or WhatsApp 9009397520, or send your farming enquiry online.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="product-detail-grid" style="grid-template-columns:1fr 1.2fr;">
+      <div class="card">
+        <span class="eyebrow">Store Address</span>
+        <h2 style="font-family:var(--font-serif);margin:6px 0 14px;">Kranti E Fasal Krishi Seva Kendra</h2>
+        <p><strong>Proprietor:</strong> Sachin Singh</p>
+        <p><strong>Address (हिंदी):</strong><br />बीड़ा सेमरिया रोड, जे.जे. कॉन्वेंट स्कूल के बगल में, जिला रीवा, मध्य प्रदेश।</p>
+        <p><strong>Address (English):</strong><br />Beeda Semaria Road, Next to J.J. Convent School, District Rewa, Madhya Pradesh</p>
+        <p><strong>Contact Number:</strong> <a href="tel:9009397520" style="font-weight:700;color:var(--forest-900);">9009397520</a></p>
+        <p><strong>Store Hours:</strong> Monday – Sunday, 8:00 AM – 8:00 PM</p>
+        <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+          <a href="tel:9009397520" class="btn btn-primary btn-sm">📞 Call 9009397520</a>
+          <a href="https://wa.me/919009397520?text=Namaste%20KRANTI%20BEEJ%2C%20I%20have%20an%20enquiry." target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 WhatsApp Now</a>
+        </div>
+      </div>
+
+      <form id="contactEnquiryForm" class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;" data-i18n="contact_form_title">Send Us an Enquiry</h2>
+        <div class="form-group">
+          <label for="enqName" data-i18n="label_name">Your Name *</label>
+          <input id="enqName" class="form-control" type="text" required placeholder="Enter your full name" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="enqPhone" data-i18n="label_phone">Mobile Number *</label>
+            <input id="enqPhone" class="form-control" type="tel" required placeholder="10-digit mobile number" />
+          </div>
+          <div class="form-group">
+            <label for="enqEmail" data-i18n="label_email_opt">Email (Optional)</label>
+            <input id="enqEmail" class="form-control" type="email" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="enqSubject" data-i18n="label_subject">Subject</label>
+          <input id="enqSubject" class="form-control" type="text" value="Product / Seed Availability Enquiry" />
+        </div>
+        <div class="form-group">
+          <label for="enqMessage" data-i18n="label_message">Message *</label>
+          <textarea id="enqMessage" class="form-control" rows="4" required placeholder="Write your product, seasonal seed, or crop guidance enquiry..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" data-i18n="btn_submit_enquiry">Submit Enquiry</button>
+        <div id="enquiryFeedback" style="margin-top:12px;"></div>
+      </form>
+    </div>
+
+    <!-- Interactive Google Maps Shop Location -->
+    <div class="card" style="margin-top:32px;padding:24px;">
+      <div class="section-head" style="margin-bottom:18px;">
+        <div>
+          <span class="eyebrow" data-i18n="map_eyebrow">Visit Our Store</span>
+          <h2 class="section-title" style="font-size:1.9rem;" data-i18n="map_title">Shop Location on Google Maps</h2>
+          <p class="section-subtitle" style="margin-top:4px;">बीड़ा सेमरिया रोड, जे.जे. कॉन्वेंट स्कूल के बगल में, जिला रीवा, मध्य प्रदेश।</p>
+        </div>
+        <a id="mapsDirectionsBtn"
+           href="{{ shop.maps_directions_url or 'https://www.google.com/maps/dir/?api=1&destination=Beeda+Semaria+Road+JJ+Convent+School+Rewa+Madhya+Pradesh' }}"
+           target="_blank" rel="noopener" class="btn btn-primary btn-sm" data-i18n="btn_get_directions">
+          📍 Get Directions
+        </a>
+      </div>
+      <div class="map-frame-wrap">
+        <iframe
+          id="shopGoogleMapFrame"
+          title="KRANTI BEEJ Store Location — District Rewa, Madhya Pradesh"
+          src="{{ shop.maps_embed_url or 'https://www.google.com/maps?q=Beeda+Semaria+Road,+J.J.+Convent+School,+Rewa,+Madhya+Pradesh&output=embed' }}"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen>
+        </iframe>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

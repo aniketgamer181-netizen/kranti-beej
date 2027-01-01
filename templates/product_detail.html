@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div style="margin-bottom:20px;font-size:0.86rem;color:var(--ink-500);">
+      <a href="/">Home</a> / <a href="/shop">Shop</a> / <span id="breadcrumbName">Product Details</span>
+    </div>
+
+    <div id="productDetailRoot" data-slug="{{ product_slug }}">
+      <div class="card" style="text-align:center;padding:48px;">Loading product details...</div>
+    </div>
+
+    <!-- Verified Product Reviews & Ratings -->
+    <div style="margin-top:48px;">
+      <div class="section-head" style="margin-bottom:20px;">
+        <div>
+          <span class="eyebrow" data-i18n="reviews_eyebrow">Verified Feedback</span>
+          <h2 class="section-title" style="font-size:1.9rem;" data-i18n="product_reviews_title">Customer Reviews &amp; Ratings</h2>
+          <p id="productReviewSummary" class="section-subtitle"></p>
+        </div>
+        <button type="button" id="toggleProdReviewBtn" class="btn btn-outline btn-sm" data-i18n="btn_write_review">Write a Review</button>
+      </div>
+      <form id="prodReviewForm" class="card" style="display:none;max-width:640px;margin-bottom:20px;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="prRating" data-i18n="label_rating">Rating (1–5 Stars) *</label>
+            <select id="prRating" class="form-control" required>
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prTitle" data-i18n="label_review_title">Review Title</label>
+            <input id="prTitle" class="form-control" type="text" maxlength="120" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prComment" data-i18n="label_review_comment">Your Review *</label>
+          <textarea id="prComment" class="form-control" rows="3" minlength="10" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn_submit_review">Submit for Approval</button>
+        <div id="prodReviewFeedback" style="margin-top:10px;"></div>
+      </form>
+      <div id="productReviewsGrid" class="testimonials-grid"></div>
+    </div>
+
+    <div style="margin-top:56px;">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Explore More</span>
+          <h2 class="section-title">Related Agricultural Products</h2>
+        </div>
+      </div>
+      <div id="relatedProductsGrid" class="products-grid"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

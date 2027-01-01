@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">ORDER REQUEST</span>
+    <h1>Checkout &amp; Order Request</h1>
+    <p>Submit your agricultural order request to Kranti E Fasal Krishi Seva Kendra, District Rewa.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="notice-box notice-warn">
+      <strong>Important Order Confirmation Policy:</strong> Online payment gateways are not enabled on this store. Submitting this form creates an <strong>Order Request</strong>. Your order is <strong>NOT confirmed</strong> until Kranti E Fasal Krishi Seva Kendra (Proprietor: Sachin Singh) reviews stock &amp; pricing and accepts it. You can also send your order request directly via WhatsApp (9009397520).
+    </div>
+
+    <div id="checkoutRoot" class="product-detail-grid" style="grid-template-columns:1.25fr 0.9fr;">
+      <form id="checkoutForm" class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;">Customer &amp; Delivery Details</h2>
+        <div class="form-group">
+          <label for="coName">Full Name *</label>
+          <input id="coName" class="form-control" type="text" required placeholder="Enter your full name" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label for="coPhone">Mobile / WhatsApp Number *</label>
+            <input id="coPhone" class="form-control" type="tel" required placeholder="10-digit mobile number" />
+          </div>
+          <div class="form-group">
+            <label for="coEmail">Email (Optional)</label>
+            <input id="coEmail" class="form-control" type="email" placeholder="farmer@example.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="coFulfillment">Preferred Fulfillment</label>
+          <select id="coFulfillment" class="form-control">
+            <option value="store_pickup">Store Pickup — Beeda Semaria Road, Rewa</option>
+            <option value="local_delivery">Local Delivery Request (Subject to Shopkeeper Confirmation)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="coAddress">Address / Landmark *</label>
+          <textarea id="coAddress" class="form-control" rows="3" required placeholder="Enter delivery or contact address in Rewa / nearby area"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="coNotes">Additional Notes / Crop Details (Optional)</label>
+          <textarea id="coNotes" class="form-control" rows="2" placeholder="Preferred pickup time, pack size enquiry, etc."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Submit Order Request (Pending Shopkeeper Acceptance)</button>
+      </form>
+
+      <aside class="card" id="checkoutSummaryBox">
+        <h3 style="font-family:var(--font-serif);margin-top:0;">Order Summary</h3>
+        <div id="checkoutItemsList"></div>
+      </aside>
+    </div>
+
+    <div id="checkoutSuccessBox" style="display:none;margin-top:24px;"></div>
+  </div>
+</section>
+{% endblock %}

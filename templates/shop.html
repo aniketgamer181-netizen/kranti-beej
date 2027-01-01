@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">KRANTI BEEJ CATALOGUE</span>
+    <h1>Shop All Agricultural Products</h1>
+    <p>Filter by category, brand, price, or availability to explore verified products from Kranti E Fasal Krishi Seva Kendra.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="shop-layout">
+      <!-- Filters Sidebar -->
+      <aside class="card filter-sidebar">
+        <h3 style="margin-top:0;font-family:var(--font-serif);font-size:1.5rem;">Filter Products</h3>
+        <div class="form-group">
+          <label for="filterSearch">Search</label>
+          <input id="filterSearch" class="form-control" type="search" placeholder="Seeds, paddy, sprayer..." />
+        </div>
+        <div class="form-group">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory" class="form-control">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filterBrand">Brand</label>
+          <select id="filterBrand" class="form-control">
+            <option value="">All Brands</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filterAvailability">Availability</label>
+          <select id="filterAvailability" class="form-control">
+            <option value="">Any Availability</option>
+            <option value="in_stock">In Stock</option>
+            <option value="limited">Limited Stock</option>
+            <option value="enquiry_only">On Enquiry</option>
+            <option value="out_of_stock">Out of Stock</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="filterMinPrice">Min ₹</label>
+            <input id="filterMinPrice" class="form-control" type="number" min="0" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label for="filterMaxPrice">Max ₹</label>
+            <input id="filterMaxPrice" class="form-control" type="number" min="0" placeholder="Any" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="filterSort">Sort By</label>
+          <select id="filterSort" class="form-control">
+            <option value="newest">Newest First</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="applyFiltersBtn" class="btn btn-primary btn-sm btn-block">Apply</button>
+          <button id="resetFiltersBtn" class="btn btn-outline btn-sm">Reset</button>
+        </div>
+      </aside>
+
+      <!-- Results Grid -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+          <div id="shopResultCount" style="font-weight:600;color:var(--ink-700);">Loading products...</div>
+          <a href="/ai-assistant" class="btn btn-outline btn-sm" data-i18n="shop_ai_finder_cta">✨ Need help choosing? Try AI Product Finder</a>
+        </div>
+        <div id="shopProductsGrid" class="products-grid" style="grid-template-columns:repeat(3,1fr);"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#f6dca2;">LIVE STATUS</span>
+    <h1>Track Your Order Request</h1>
+    <p>Enter your Order ID (e.g., KB-XXXXXX) and registered mobile number to check shopkeeper acceptance and fulfillment progress.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width:760px;">
+    <form id="trackOrderForm" class="card" style="margin-bottom:24px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;">
+        <div class="form-group" style="margin:0;">
+          <label for="trackOrderCode">Order ID *</label>
+          <input id="trackOrderCode" class="form-control" type="text" required placeholder="KB-A1B2C3" />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label for="trackOrderPhone">Mobile Number *</label>
+          <input id="trackOrderPhone" class="form-control" type="tel" required placeholder="10-digit number" />
+        </div>
+        <button type="submit" class="btn btn-primary">Track Order</button>
+      </div>
+    </form>
+    <div id="trackOrderResult"></div>
+  </div>
+</section>
+{% endblock %}
