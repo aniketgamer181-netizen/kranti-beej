@@ -138,7 +138,7 @@ async def page_home(request: Request):
         "KRANTI BEEJ (क्रान्ति बीज) | Kranti E Fasal Krishi Seva Kendra, Rewa",
         "Trusted agriculture store in Rewa, Madhya Pradesh for seeds, paddy, wheat, fertilizers, crop protection, organic inputs, agricultural equipment, and AI farming guidance.",
     )
-    return templates.TemplateResponse("index.html", ctx)
+    return templates.TemplateResponse(request=request, name="index.html", context=ctx)
 
 
 @app.get("/shop", response_class=HTMLResponse)
@@ -149,7 +149,7 @@ async def page_shop(request: Request):
         "Shop All Agriculture Products | KRANTI BEEJ Rewa",
         "Browse seeds, paddy seeds, wheat seeds, fertilizers, pesticides, fungicides, herbicides, organic products, crop nutrition, and agricultural equipment at KRANTI BEEJ.",
     )
-    return templates.TemplateResponse("shop.html", ctx)
+    return templates.TemplateResponse(request=request, name="shop.html", context=ctx)
 
 
 @app.get("/product/{slug}", response_class=HTMLResponse)
@@ -159,7 +159,7 @@ async def page_product_detail(request: Request, slug: str):
     desc = (prod.get("description_en", "")[:155] if prod else "View agricultural product specifications and order request options at KRANTI BEEJ.")
     ctx = await _base_ctx(request, "product", title, desc)
     ctx["product_slug"] = slug
-    return templates.TemplateResponse("product_detail.html", ctx)
+    return templates.TemplateResponse(request=request, name="product_detail.html", context=ctx)
 
 
 @app.get("/categories", response_class=HTMLResponse)
@@ -170,7 +170,7 @@ async def page_categories(request: Request):
         "Product Categories | KRANTI BEEJ (क्रान्ति बीज)",
         "Explore all 10 agricultural product categories including Seeds, Paddy, Wheat, Fertilizers, Crop Protection, Organic Products, Crop Nutrition, and Farm Equipment.",
     )
-    return templates.TemplateResponse("categories.html", ctx)
+    return templates.TemplateResponse(request=request, name="categories.html", context=ctx)
 
 
 @app.get("/cart", response_class=HTMLResponse)
@@ -181,7 +181,7 @@ async def page_cart(request: Request):
         "Shopping Cart | KRANTI BEEJ",
         "Review your selected agricultural products and proceed to checkout or send a WhatsApp order request.",
     )
-    return templates.TemplateResponse("cart.html", ctx)
+    return templates.TemplateResponse(request=request, name="cart.html", context=ctx)
 
 
 @app.get("/checkout", response_class=HTMLResponse)
@@ -192,7 +192,7 @@ async def page_checkout(request: Request):
         "Checkout & Order Request | KRANTI BEEJ",
         "Submit your agricultural order request to Kranti E Fasal Krishi Seva Kendra, Rewa for shopkeeper confirmation.",
     )
-    return templates.TemplateResponse("checkout.html", ctx)
+    return templates.TemplateResponse(request=request, name="checkout.html", context=ctx)
 
 
 @app.get("/track-order", response_class=HTMLResponse)
@@ -203,7 +203,7 @@ async def page_track_order(request: Request):
         "Track Your Order | KRANTI BEEJ",
         "Check live approval and fulfillment status of your KRANTI BEEJ order request.",
     )
-    return templates.TemplateResponse("track_order.html", ctx)
+    return templates.TemplateResponse(request=request, name="track_order.html", context=ctx)
 
 
 @app.get("/account", response_class=HTMLResponse)
@@ -214,7 +214,7 @@ async def page_account(request: Request):
         "My Account | KRANTI BEEJ",
         "Manage your farmer profile, saved wishlist, and order request history at KRANTI BEEJ.",
     )
-    return templates.TemplateResponse("account.html", ctx)
+    return templates.TemplateResponse(request=request, name="account.html", context=ctx)
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -225,7 +225,7 @@ async def page_login(request: Request):
         "Login & Register | KRANTI BEEJ",
         "Sign in or create a farmer account at KRANTI BEEJ to track orders and save wishlist products.",
     )
-    return templates.TemplateResponse("login.html", ctx)
+    return templates.TemplateResponse(request=request, name="login.html", context=ctx)
 
 
 @app.get("/crop-solutions", response_class=HTMLResponse)
@@ -236,7 +236,7 @@ async def page_crop_solutions(request: Request):
         "Crop Solutions & Seasonal Guides | KRANTI BEEJ Rewa",
         "Practical Kharif and Rabi crop guidance for Rewa and Madhya Pradesh farmers covering paddy, wheat, pulses, mustard, and vegetables.",
     )
-    return templates.TemplateResponse("crop_solutions.html", ctx)
+    return templates.TemplateResponse(request=request, name="crop_solutions.html", context=ctx)
 
 
 @app.get("/ai-assistant", response_class=HTMLResponse)
@@ -247,7 +247,7 @@ async def page_ai_assistant(request: Request):
         "AI Agriculture Assistant (एआई कृषि सहायक) | KRANTI BEEJ",
         "Ask farming questions in Hindi or English and upload crop photos for safe preliminary agricultural guidance.",
     )
-    return templates.TemplateResponse("ai_assistant.html", ctx)
+    return templates.TemplateResponse(request=request, name="ai_assistant.html", context=ctx)
 
 
 @app.get("/about", response_class=HTMLResponse)
@@ -258,7 +258,7 @@ async def page_about(request: Request):
         "About Us | KRANTI BEEJ — Kranti E Fasal Krishi Seva Kendra",
         "Learn about KRANTI BEEJ (Kranti E Fasal Krishi Seva Kendra), Proprietor Sachin Singh, serving farmers across District Rewa, Madhya Pradesh.",
     )
-    return templates.TemplateResponse("about.html", ctx)
+    return templates.TemplateResponse(request=request, name="about.html", context=ctx)
 
 
 @app.get("/contact", response_class=HTMLResponse)
@@ -269,7 +269,7 @@ async def page_contact(request: Request):
         "Contact Us | KRANTI BEEJ Rewa (9009397520)",
         "Visit Kranti E Fasal Krishi Seva Kendra on Beeda Semaria Road, next to J.J. Convent School, District Rewa, Madhya Pradesh, or call 9009397520.",
     )
-    return templates.TemplateResponse("contact.html", ctx)
+    return templates.TemplateResponse(request=request, name="contact.html", context=ctx)
 
 
 @app.get("/privacy-policy", response_class=HTMLResponse)
@@ -281,7 +281,7 @@ async def page_privacy(request: Request):
         "How KRANTI BEEJ collects, protects, and uses customer information.",
     )
     ctx["policy_type"] = "privacy"
-    return templates.TemplateResponse("policy.html", ctx)
+    return templates.TemplateResponse(request=request, name="policy.html", context=ctx)
 
 
 @app.get("/terms", response_class=HTMLResponse)
@@ -293,7 +293,7 @@ async def page_terms(request: Request):
         "Terms and conditions for browsing products and submitting order requests on KRANTI BEEJ.",
     )
     ctx["policy_type"] = "terms"
-    return templates.TemplateResponse("policy.html", ctx)
+    return templates.TemplateResponse(request=request, name="policy.html", context=ctx)
 
 
 @app.get("/return-refund-policy", response_class=HTMLResponse)
@@ -305,7 +305,7 @@ async def page_returns(request: Request):
         "Transparent return, replacement, and cancellation policy for agricultural supplies at KRANTI BEEJ.",
     )
     ctx["policy_type"] = "returns"
-    return templates.TemplateResponse("policy.html", ctx)
+    return templates.TemplateResponse(request=request, name="policy.html", context=ctx)
 
 
 @app.get("/admin", response_class=HTMLResponse)
@@ -316,4 +316,4 @@ async def page_admin(request: Request):
         "Admin Dashboard | KRANTI BEEJ",
         "Secure shopkeeper management dashboard for KRANTI BEEJ.",
     )
-    return templates.TemplateResponse("admin.html", ctx)
+    return templates.TemplateResponse(request=request, name="admin.html", context=ctx)
