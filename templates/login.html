@@ -32,15 +32,53 @@
       </form>
 
       <form id="forgotPasswordForm" style="display:none;">
-        <h2 style="font-family:var(--font-serif);font-size:1.5rem;margin:0 0 8px;color:var(--forest-950);">Forgot Password</h2>
-        <p style="font-size:0.86rem;color:var(--ink-500);margin:0 0 16px;">Enter your registered email address and we will send you a secure password reset link (valid for 15 minutes).</p>
-        <div class="form-group">
-          <label for="forgotEmail">Registered Email Address *</label>
-          <input id="forgotEmail" class="form-control" type="email" required placeholder="farmer@example.com" />
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;margin:0 0 6px;color:var(--forest-950);">Forgot Password / पासवर्ड रीसेट</h2>
+
+        <!-- Step 1: Send OTP -->
+        <div id="fpStepEmail">
+          <p style="font-size:0.85rem;color:var(--ink-500);margin:0 0 14px;">Enter your registered email to receive a 6-digit OTP (valid for 5 minutes). / 6 अंकों का ओटीपी पाने के लिए अपना पंजीकृत ईमेल दर्ज करें।</p>
+          <div class="form-group">
+            <label for="forgotEmail">Registered Email Address / पंजीकृत ईमेल *</label>
+            <input id="forgotEmail" class="form-control" type="email" required placeholder="farmer@example.com" />
+          </div>
+          <button type="button" id="sendOtpBtn" class="btn btn-primary btn-block" style="margin-bottom:10px;">Send OTP / ओटीपी भेजें</button>
         </div>
-        <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">Send Password Reset Link</button>
-        <div style="text-align:center;">
-          <a href="#login" id="backToLoginLink" style="font-size:0.84rem;font-weight:600;color:var(--forest-900);text-decoration:underline;">← Back to Login</a>
+
+        <!-- Step 2: Verify OTP -->
+        <div id="fpStepOtp" style="display:none;">
+          <p style="font-size:0.85rem;color:var(--ink-500);margin:0 0 14px;">Enter the 6-digit OTP sent to your email. / अपने ईमेल पर प्राप्त 6 अंकों का ओटीपी दर्ज करें।</p>
+          <div class="form-group">
+            <label for="forgotOtp">6-Digit OTP / 6 अंकों का ओटीपी *</label>
+            <input id="forgotOtp" class="form-control" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button type="button" id="verifyOtpBtn" class="btn btn-primary btn-block">Verify OTP / सत्यापित करें</button>
+            <button type="button" id="resendOtpBtn" class="btn btn-outline btn-sm" style="white-space:nowrap;">Resend OTP</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Set New Password -->
+        <div id="fpStepNewPass" style="display:none;">
+          <p style="font-size:0.84rem;color:var(--ink-500);margin:0 0 14px;">Create a strong new password (min 8 chars, uppercase, lowercase &amp; number). / नया मजबूत पासवर्ड बनाएं।</p>
+          <div class="form-group">
+            <label for="fpNewPassword">New Password / नया पासवर्ड *</label>
+            <div style="display:flex;gap:8px;">
+              <input id="fpNewPassword" class="form-control" type="password" minlength="8" autocomplete="new-password" placeholder="Enter new password" />
+              <button type="button" class="btn btn-outline btn-sm" data-toggle-pass="fpNewPassword" aria-label="Show or hide new password">Show</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fpConfirmPassword">Confirm Password / पासवर्ड की पुष्टि करें *</label>
+            <div style="display:flex;gap:8px;">
+              <input id="fpConfirmPassword" class="form-control" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter new password" />
+              <button type="button" class="btn btn-outline btn-sm" data-toggle-pass="fpConfirmPassword" aria-label="Show or hide confirm password">Show</button>
+            </div>
+          </div>
+          <button type="button" id="resetWithOtpBtn" class="btn btn-primary btn-block" style="margin-bottom:10px;">Reset Password / पासवर्ड बदलें</button>
+        </div>
+
+        <div style="text-align:center;margin-top:8px;">
+          <a href="#login" id="backToLoginLink" style="font-size:0.84rem;font-weight:600;color:var(--forest-900);text-decoration:underline;">← Back to Login / लॉगिन पर वापस जाएँ</a>
         </div>
       </form>
 

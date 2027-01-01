@@ -593,12 +593,142 @@
       tabLogin.className = "btn btn-outline btn-sm";
     };
     if (openForgot && forgotForm) {
+      const stepEmail = document.getElementById("fpStepEmail");
+      const stepOtp = document.getElementById("fpStepOtp");
+      const stepPass = document.getElementById("fpStepNewPass");
+      const sendBtn = document.getElementById("sendOtpBtn");
+      const resendBtn = document.getElementById("resendOtpBtn");
+      const verifyBtn = document.getElementById("verifyOtpBtn");
+      const resetBtn = document.getElementById("resetWithOtpBtn");
+      let resendTimer = null;
+
+      function resetForgotSteps() {
+        stepEmail.style.display = "block";
+        stepOtp.style.display = "none";
+        stepPass.style.display = "none";
+        forgotForm.reset();
+      }
+
+      function startResendCooldown(sec) {
+        if (resendTimer) clearInterval(resendTimer);
+        let left = sec || 60;
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Resend (${left}s)`;
+        resendTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(resendTimer);
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Resend OTP";
+          } else {
+            resendBtn.textContent = `Resend (${left}s)`;
+          }
+        }, 1000);
+      }
+
       openForgot.onclick = (ev) => {
         ev.preventDefault();
         loginForm.style.display = "none";
         regForm.style.display = "none";
         forgotForm.style.display = "block";
+        resetForgotSteps();
         fb.innerHTML = "";
+      };
+
+      forgotForm.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+        btn.onclick = () => {
+          const inp = document.getElementById(btn.dataset.togglePass);
+          if (!inp) return;
+          const isPass = inp.type === "password";
+          inp.type = isPass ? "text" : "password";
+          btn.textContent = isPass ? "Hide" : "Show";
+        };
+      });
+
+      async function requestOtp() {
+        const email = document.getElementById("forgotEmail").value.trim();
+        if (!email) {
+          fb.innerHTML = `<div class="notice-box notice-danger">Please enter your registered email. / कृपया अपना पंजीकृत ईमेल दर्ज करें।</div>`;
+          return;
+        }
+        fb.innerHTML = "";
+        sendBtn.disabled = true;
+        try {
+          const res = await apiJson("/api/auth/forgot-password/send-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email }),
+          });
+          fb.innerHTML = `<div class="notice-box notice-info">${esc(res.message)}</div>`;
+          stepEmail.style.display = "none";
+          stepOtp.style.display = "block";
+          startResendCooldown(res.cooldown_seconds || 60);
+        } catch (err) {
+          fb.innerHTML = `<div class="notice-box notice-danger">${esc(err.message)}</div>`;
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.onclick = requestOtp;
+      resendBtn.onclick = requestOtp;
+
+      verifyBtn.onclick = async () => {
+        const email = document.getElementById("forgotEmail").value.trim();
+        const otp = document.getElementById("forgotOtp").value.trim();
+        if (!/^\d{6}$/.test(otp)) {
+          fb.innerHTML = `<div class="notice-box notice-danger">Please enter a valid 6-digit OTP. / कृपया 6 अंकों का सही ओटीपी दर्ज करें।</div>`;
+          return;
+        }
+        fb.innerHTML = "";
+        verifyBtn.disabled = true;
+        try {
+          const res = await apiJson("/api/auth/forgot-password/verify-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp }),
+          });
+          fb.innerHTML = `<div class="notice-box notice-info">${esc(res.message)}</div>`;
+          stepOtp.style.display = "none";
+          stepPass.style.display = "block";
+        } catch (err) {
+          fb.innerHTML = `<div class="notice-box notice-danger">${esc(err.message)}</div>`;
+        } finally {
+          verifyBtn.disabled = false;
+        }
+      };
+
+      resetBtn.onclick = async () => {
+        const email = document.getElementById("forgotEmail").value.trim();
+        const otp = document.getElementById("forgotOtp").value.trim();
+        const np = document.getElementById("fpNewPassword").value;
+        const cp = document.getElementById("fpConfirmPassword").value;
+        if (np !== cp) {
+          fb.innerHTML = `<div class="notice-box notice-danger">Passwords do not match. / पासवर्ड मेल नहीं खाते।</div>`;
+          return;
+        }
+        if (np.length < 8 || !/[A-Z]/.test(np) || !/[a-z]/.test(np) || !/[0-9]/.test(np)) {
+          fb.innerHTML = `<div class="notice-box notice-danger">Use min 8 chars with uppercase, lowercase &amp; number. / कम से कम 8 अक्षर (बड़ा अक्षर, छोटा अक्षर और संख्या) उपयोग करें।</div>`;
+          return;
+        }
+        fb.innerHTML = "";
+        resetBtn.disabled = true;
+        try {
+          const res = await apiJson("/api/auth/forgot-password/reset-with-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp, new_password: np, confirm_password: cp }),
+          });
+          fb.innerHTML = `<div class="notice-box notice-info">${esc(res.message)}</div>`;
+          resetForgotSteps();
+          forgotForm.style.display = "none";
+          loginForm.style.display = "block";
+          document.getElementById("loginEmail").value = email;
+        } catch (err) {
+          fb.innerHTML = `<div class="notice-box notice-danger">${esc(err.message)}</div>`;
+        } finally {
+          resetBtn.disabled = false;
+        }
       };
     }
     if (backLogin && forgotForm) {
@@ -606,23 +736,6 @@
         ev.preventDefault();
         tabLogin.click();
       };
-    }
-    if (forgotForm) {
-      forgotForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        fb.innerHTML = "";
-        try {
-          const res = await apiJson("/api/auth/forgot-password", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: document.getElementById("forgotEmail").value.trim() }),
-          });
-          fb.innerHTML = `<div class="notice-box notice-info">${esc(res.message)}</div>`;
-          forgotForm.reset();
-        } catch (err) {
-          fb.innerHTML = `<div class="notice-box notice-danger">${esc(err.message)}</div>`;
-        }
-      });
     }
 
     loginForm.addEventListener("submit", async (e) => {

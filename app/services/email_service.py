@@ -40,6 +40,41 @@ def _send_smtp_sync(to_email: str, subject: str, text_body: str, html_body: Opti
             server.send_message(msg)
 
 
+async def send_password_reset_otp_email(to_email: str, customer_name: str, otp_code: str):
+    """Send a secure single-use 5-minute 6-digit OTP via SMTP."""
+    if not is_email_configured():
+        raise RuntimeError(
+            "Email service is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME, and SMTP_PASSWORD in environment variables."
+        )
+
+    subject = "KRANTI BEEJ Password Reset OTP (Valid for 5 Minutes)"
+    text_body = (
+        f"Namaste {customer_name or 'Customer'},\n\n"
+        f"Your KRANTI BEEJ password reset OTP is: {otp_code}\n\n"
+        f"यह ओटीपी केवल 5 मिनट के लिए मान्य है और एक ही बार उपयोग किया जा सकता है।\n"
+        f"This OTP is valid for 5 minutes and can only be used once.\n"
+        f"Do not share this OTP with anyone.\n\n"
+        f"If you did not request a password reset, please ignore this email.\n\n"
+        f"— KRANTI BEEJ (Kranti E Fasal Krishi Seva Kendra, District Rewa, Madhya Pradesh)\n"
+        f"Contact: 9009397520"
+    )
+    html_body = f"""
+    <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px;background:#faf7f0;border:1px solid #e6dfd1;border-radius:14px;">
+      <h2 style="color:#163829;margin:0 0 6px;">KRANTI BEEJ • क्रान्ति बीज</h2>
+      <p style="color:#825b10;font-size:12px;margin:0 0 16px;font-weight:700;">Kranti E Fasal Krishi Seva Kendra, Rewa</p>
+      <p style="color:#3d4841;font-size:14px;">Namaste <strong>{customer_name or 'Customer'}</strong>,</p>
+      <p style="color:#3d4841;font-size:14px;">Use the OTP below to reset your KRANTI BEEJ account password (पासवर्ड रीसेट करने के लिए नीचे दिया गया ओटीपी दर्ज करें):</p>
+      <div style="text-align:center;margin:20px 0;">
+        <span style="display:inline-block;background:#163829;color:#f6dca2;font-size:28px;font-weight:800;letter-spacing:8px;padding:14px 28px;border-radius:12px;">{otp_code}</span>
+      </div>
+      <p style="color:#4f5b54;font-size:13px;"><strong>Valid for 5 minutes • Single-use only.</strong><br/>यह ओटीपी केवल 5 मिनट तक मान्य है। इसे किसी के साथ साझा न करें।</p>
+      <hr style="border:none;border-top:1px solid #e6dfd1;margin:16px 0;" />
+      <p style="color:#4f5b54;font-size:12px;margin:0;">If you did not request this reset, you can safely ignore this email. Contact: 9009397520</p>
+    </div>
+    """
+    await asyncio.to_thread(_send_smtp_sync, to_email, subject, text_body, html_body)
+
+
 async def send_password_reset_email(to_email: str, customer_name: str, reset_url: str):
     """Send a secure single-use 15-minute password reset link via SMTP."""
     if not is_email_configured():

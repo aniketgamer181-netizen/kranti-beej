@@ -250,6 +250,31 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class VerifyOtpRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ResetPasswordWithOtpRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+    new_password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: str = Field(..., min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_otp_password_strength(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("New password and confirm password do not match. / नया और कन्फर्म पासवर्ड मेल नहीं खाते।")
+        has_upper = any(c.isupper() for c in self.new_password)
+        has_lower = any(c.islower() for c in self.new_password)
+        has_digit = any(c.isdigit() for c in self.new_password)
+        if not (has_upper and has_lower and has_digit):
+            raise ValueError(
+                "Password must be at least 8 characters with uppercase, lowercase, and a number. / पासवर्ड कम से कम 8 अक्षरों का हो जिसमें बड़ा अक्षर, छोटा अक्षर और संख्या शामिल हो।"
+            )
+        return self
+
+
 class ResetPasswordConfirmRequest(BaseModel):
     token: str = Field(..., min_length=16, max_length=256)
     new_password: str = Field(..., min_length=8, max_length=128)
