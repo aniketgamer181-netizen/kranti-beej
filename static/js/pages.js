@@ -366,7 +366,7 @@
     const waMsg = `Namaste KRANTI BEEJ, I would like to request an order for:\n${waLines}\nPlease confirm availability and final price.`;
 
     root.innerHTML = `
-      <div class="product-detail-grid" style="grid-template-columns:1.4fr 0.85fr;">
+      <div class="product-detail-grid grid-cart">
         <div class="card">
           ${cart
             .map(
@@ -652,7 +652,7 @@
       ]);
 
       root.innerHTML = `
-        <div class="product-detail-grid" style="grid-template-columns:1fr 1.5fr;">
+        <div class="product-detail-grid grid-account">
           <div class="card">
             <h2 style="font-family:var(--font-serif);margin-top:0;">Farmer Profile</h2>
             <p><strong>Name:</strong> ${esc(me.name)}</p>
