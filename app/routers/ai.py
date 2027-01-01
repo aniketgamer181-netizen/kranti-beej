@@ -6,21 +6,36 @@ from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
 from app.models import AIChatRequest, ProductRecommendationRequest
-from app.services.ai_assistant import analyze_crop_photo, generate_agri_response
+from app.services.ai_assistant import AIProviderError, analyze_crop_photo, generate_agri_response
 from app.services.recommender import recommend_products
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 
+@router.get("/status")
+async def ai_status():
+    """Report backend AI API configuration status without exposing any keys."""
+    return {
+        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "gemini_model": settings.GEMINI_MODEL,
+        "openai_configured": bool(settings.OPENAI_API_KEY),
+        "openai_model": settings.OPENAI_MODEL,
+        "real_ai_required": True,
+    }
+
+
 @router.post("/chat")
 async def ai_chat(payload: AIChatRequest):
-    return await generate_agri_response(
-        message=payload.message,
-        language=payload.language,
-        crop=payload.crop,
-        topic=payload.topic,
-        history=[t.model_dump() for t in payload.history[-10:]],
-    )
+    try:
+        return await generate_agri_response(
+            message=payload.message,
+            language=payload.language,
+            crop=payload.crop,
+            topic=payload.topic,
+            history=[t.model_dump() for t in payload.history[-10:]],
+        )
+    except AIProviderError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.post("/recommend")

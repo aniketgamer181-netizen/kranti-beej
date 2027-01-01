@@ -970,7 +970,12 @@
         chatHistory.push({ role: "assistant", content: res.reply });
         appendBubble("bot", res.reply, res.safety_notice);
       } catch (err) {
-        appendBubble("bot", `Error: ${err.message}`);
+        const div = document.createElement("div");
+        div.className = "notice-box notice-danger";
+        div.style.margin = "4px 0";
+        div.textContent = err.message || "AI service error.";
+        msgHost.appendChild(div);
+        msgHost.scrollTop = msgHost.scrollHeight;
       }
     }
 

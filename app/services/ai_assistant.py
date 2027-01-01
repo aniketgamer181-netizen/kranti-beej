@@ -3,12 +3,20 @@ import asyncio
 import base64
 import json
 import re
+import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
 
 from app.config import settings
 from app.database import db_manager
 from app.services.whatsapp import build_click_to_chat_url
+
+
+class AIProviderError(Exception):
+    """Raised when the live AI API key is missing, invalid, or the provider request fails."""
+    def __init__(self, message: str, status_code: int = 503):
+        super().__init__(message)
+        self.status_code = status_code
 
 SYSTEM_SAFETY_PROMPT = """You are the AI Agriculture Assistant for KRANTI BEEJ (क्रान्ति बीज — Kranti E Fasal Krishi Seva Kendra, District Rewa, Madhya Pradesh, India).
 You help Indian farmers in clear, respectful, practical Hindi or English.
@@ -355,37 +363,62 @@ async def generate_agri_response(
     prompt_parts.append(f"Farmer's message: {message}")
     full_prompt = "\n".join(prompt_parts)
 
-    provider = "guided_agronomy_mode"
+    provider = ""
     reply_text = ""
+    errors: List[str] = []
+
+    if not settings.GEMINI_API_KEY and not settings.OPENAI_API_KEY:
+        msg = (
+            "एआई API Key सर्वर पर कॉन्फ़िगर नहीं है। कृपया बैकएंड एनवायरनमेंट वेरिएबल (.env / Render Environment) में GEMINI_API_KEY या OPENAI_API_KEY सेट करें।"
+            if is_hi
+            else "AI API key is not configured on the server. Please set GEMINI_API_KEY or OPENAI_API_KEY in backend environment variables (.env / Render Environment)."
+        )
+        raise AIProviderError(msg, status_code=503)
 
     if settings.GEMINI_API_KEY:
         try:
             reply_text = await _call_gemini(full_prompt, image_bytes, mime_type, history=history)
             provider = f"gemini:{settings.GEMINI_MODEL}"
-        except Exception:
-            reply_text = ""
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", "ignore")[:180]
+            if exc.code in (400, 401, 403):
+                errors.append(f"Gemini API key invalid or unauthorized (HTTP {exc.code})")
+            elif exc.code == 429:
+                errors.append("Gemini API rate limit / quota exceeded (HTTP 429)")
+            else:
+                errors.append(f"Gemini API error (HTTP {exc.code}): {err_body}")
+        except Exception as exc:
+            errors.append(f"Gemini API unreachable ({type(exc).__name__})")
+
     if not reply_text and settings.OPENAI_API_KEY:
         try:
             reply_text = await _call_openai(full_prompt, image_bytes, mime_type, history=history)
             provider = f"openai:{settings.OPENAI_MODEL}"
-        except Exception:
-            reply_text = ""
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                errors.append(f"OpenAI API key invalid or unauthorized (HTTP {exc.code})")
+            elif exc.code == 429:
+                errors.append("OpenAI API quota / credits exhausted (HTTP 429)")
+            else:
+                errors.append(f"OpenAI API error (HTTP {exc.code})")
+        except Exception as exc:
+            errors.append(f"OpenAI API unreachable ({type(exc).__name__})")
 
     if not reply_text:
-        reply_text = _structured_safe_guidance(
-            message=message,
-            language=resolved_lang,
-            crop=crop,
-            topic=topic,
-            has_image=bool(image_bytes),
+        detail_str = "; ".join(errors) if errors else "AI provider did not return a response."
+        msg = (
+            f"लाइव एआई सेवा अभी उपलब्ध नहीं है। कारण: {detail_str}। कृपया बैकएंड में वैध AI API Key जांचें।"
+            if is_hi
+            else f"Live AI service is currently unavailable. Reason: {detail_str}. Please verify your backend AI API key."
         )
+        raise AIProviderError(msg, status_code=502)
 
     return {
         "reply": reply_text,
         "detected_language": resolved_lang,
         "provider": provider,
         "safety_notice": SAFETY_NOTICE_HI if is_hi else SAFETY_NOTICE_EN,
-        "ai_api_configured": bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY),
+        "ai_api_configured": True,
     }
 
 

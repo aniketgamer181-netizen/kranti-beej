@@ -95,8 +95,13 @@ async def download_website_qr_svg(request: Request):
 
 
 # ---------------------------------------------------------------------------
-# SEO Endpoints: robots.txt & sitemap.xml
+# SEO Endpoints: Google Search Console verification, robots.txt & sitemap.xml
 # ---------------------------------------------------------------------------
+@app.get("/google280851e0241de873.html", response_class=HTMLResponse)
+async def google_site_verification_file():
+    return HTMLResponse(content="google-site-verification: google280851e0241de873.html")
+
+
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots_txt():
     base = settings.SITE_URL.rstrip("/")
