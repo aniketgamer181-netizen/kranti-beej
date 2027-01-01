@@ -247,11 +247,17 @@ class AdminResetPasswordRequest(BaseModel):
 
 
 # --- AI Assistant ---
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
 class AIChatRequest(BaseModel):
-    message: str = Field(..., min_length=2, max_length=2000)
-    language: str = Field(default="en")  # en | hi
+    message: str = Field(..., min_length=1, max_length=2000)
+    language: str = Field(default="auto")  # auto | en | hi
     crop: Optional[str] = Field(default=None, max_length=80)
     topic: Optional[str] = Field(default=None, max_length=80)
+    history: List[ChatTurn] = Field(default_factory=list)
 
 
 class ProductRecommendationRequest(BaseModel):

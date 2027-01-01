@@ -11,16 +11,22 @@ from app.database import db_manager
 from app.services.whatsapp import build_click_to_chat_url
 
 SYSTEM_SAFETY_PROMPT = """You are the AI Agriculture Assistant for KRANTI BEEJ (क्रान्ति बीज — Kranti E Fasal Krishi Seva Kendra, District Rewa, Madhya Pradesh, India).
-You help Indian farmers in clear, respectful, practical Hindi or English (match the user's requested language).
+You help Indian farmers in clear, respectful, practical Hindi or English.
+
+CONVERSATION & LANGUAGE RULES:
+1. ALWAYS match the farmer's language: if the farmer writes in Hindi (Devanagari) OR Hinglish (Romanized Hindi like "gehu ki sinchai kab karein") OR asks to speak in Hindi, ALWAYS reply in clear, simple Hindi. If they write in English, reply in clear English.
+2. NEVER repeat a generic "Welcome to KRANTI BEEJ" greeting or menu list after the conversation has started. Answer the farmer's actual question directly right away.
+3. Maintain full context from the previous conversation turns for follow-up questions.
+4. Understand short queries and variety/product numbers (e.g., "1650 गेहूँ"). If a variety or product code like "1650 गेहूँ" is ambiguous or unverified, politely ask whether the farmer means a specific wheat variety (गेहूँ की किस्म) or a commercial seed product, and NEVER invent unverified variety specifications, yield claims, or fake product facts.
 
 STRICT MANDATORY SAFETY RULES:
-1. NEVER make a definitive disease or pest diagnosis from an uploaded photo or short text alone. Always frame visual/symptom feedback as preliminary possibilities to verify in the field.
+1. NEVER make a definitive disease or pest diagnosis from an uploaded photo or short text alone. Frame feedback as preliminary possibilities to verify in the field.
 2. NEVER recommend specific chemical pesticide, fungicide, or herbicide dosages (ml/litre, g/acre) unless explicitly stating that the farmer MUST follow the verified manufacturer product label and local agricultural officer's recommendation.
-3. NEVER invent pesticide brand names, fake product names, or unverified yield/miracle claims.
-4. Always prioritize Integrated Pest Management (IPM), soil testing, clean seed selection, proper irrigation, and preventive agronomy first.
-5. Whenever chemical crop protection might be considered, include safety precautions (gloves, mask, avoiding spraying in strong wind/rain/midday heat, respecting Pre-Harvest Interval, keeping away from children and water sources).
+3. NEVER invent pesticide brand names, fake product names, or guaranteed yield/cure claims.
+4. Always prioritize Integrated Pest Management (IPM), soil testing, certified seed selection, proper irrigation, and preventive agronomy first.
+5. Whenever chemical crop protection might be considered, include safety precautions (gloves, mask, avoiding spraying in strong wind/rain/midday heat, respecting Pre-Harvest Interval).
 6. For severe crop damage or uncertain symptoms, recommend consulting a qualified local agricultural expert, Krishi Vigyan Kendra (KVK Rewa), or visiting Kranti E Fasal Krishi Seva Kendra (9009397520).
-7. Keep answers structured, concise, farmer-friendly, and easy to read with bullet points.
+7. Keep answers direct, concise, structured with bullet points, and easy for Indian farmers to read.
 """
 
 SAFETY_NOTICE_EN = (
@@ -42,12 +48,24 @@ def _post_json(url: str, payload: Dict[str, Any], headers: Dict[str, str], timeo
         return json.loads(resp.read().decode("utf-8"))
 
 
-async def _call_gemini(prompt: str, image_bytes: Optional[bytes] = None, mime_type: str = "image/jpeg") -> str:
+async def _call_gemini(
+    prompt: str,
+    image_bytes: Optional[bytes] = None,
+    mime_type: str = "image/jpeg",
+    history: Optional[List[Dict[str, str]]] = None,
+) -> str:
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{settings.GEMINI_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
     )
-    parts = [{"text": prompt}]
+    contents: List[Dict[str, Any]] = []
+    for turn in (history or [])[-8:]:
+        g_role = "model" if turn.get("role") == "assistant" else "user"
+        txt = (turn.get("content") or "").strip()
+        if txt:
+            contents.append({"role": g_role, "parts": [{"text": txt}]})
+
+    parts: List[Dict[str, Any]] = [{"text": prompt}]
     if image_bytes:
         parts.append(
             {
@@ -57,10 +75,11 @@ async def _call_gemini(prompt: str, image_bytes: Optional[bytes] = None, mime_ty
                 }
             }
         )
+    contents.append({"role": "user", "parts": parts})
     payload = {
         "system_instruction": {"parts": [{"text": SYSTEM_SAFETY_PROMPT}]},
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 800},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.35, "maxOutputTokens": 700},
     }
     raw = await asyncio.to_thread(
         _post_json, url, payload, {"Content-Type": "application/json"}
@@ -72,8 +91,20 @@ async def _call_gemini(prompt: str, image_bytes: Optional[bytes] = None, mime_ty
     return "\n".join(p.get("text", "") for p in out_parts).strip()
 
 
-async def _call_openai(prompt: str, image_bytes: Optional[bytes] = None, mime_type: str = "image/jpeg") -> str:
+async def _call_openai(
+    prompt: str,
+    image_bytes: Optional[bytes] = None,
+    mime_type: str = "image/jpeg",
+    history: Optional[List[Dict[str, str]]] = None,
+) -> str:
     url = "https://api.openai.com/v1/chat/completions"
+    messages: List[Dict[str, Any]] = [{"role": "system", "content": SYSTEM_SAFETY_PROMPT}]
+    for turn in (history or [])[-8:]:
+        role = "assistant" if turn.get("role") == "assistant" else "user"
+        txt = (turn.get("content") or "").strip()
+        if txt:
+            messages.append({"role": role, "content": txt})
+
     user_content: Any = prompt
     if image_bytes:
         b64 = base64.b64encode(image_bytes).decode("ascii")
@@ -81,14 +112,12 @@ async def _call_openai(prompt: str, image_bytes: Optional[bytes] = None, mime_ty
             {"type": "text", "text": prompt},
             {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64}"}},
         ]
+    messages.append({"role": "user", "content": user_content})
     payload = {
         "model": settings.OPENAI_MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_SAFETY_PROMPT},
-            {"role": "user", "content": user_content},
-        ],
-        "temperature": 0.4,
-        "max_tokens": 800,
+        "messages": messages,
+        "temperature": 0.35,
+        "max_tokens": 700,
     }
     headers = {
         "Content-Type": "application/json",
@@ -96,6 +125,45 @@ async def _call_openai(prompt: str, image_bytes: Optional[bytes] = None, mime_ty
     }
     raw = await asyncio.to_thread(_post_json, url, payload, headers)
     return raw["choices"][0]["message"]["content"].strip()
+
+
+HINGLISH_MARKERS = {
+    "gehu", "gehun", "dhan", "khad", "sinchai", "fasal", "patte", "peele", "pila",
+    "kheti", "beej", "kab", "kaise", "kaun", "batao", "bataiye", "bare", "kitna",
+    "kya", "meri", "mera", "mein", "hain", "karein", "dalen", "daalen", "rog",
+    "keet", "dawa", "pani", "paani", "buwai", "hindi", "namaste",
+}
+
+
+def detect_language(message: str, requested_lang: str = "auto", history: Optional[List[Dict[str, str]]] = None) -> str:
+    """Detect Hindi, English, or Hinglish accurately. Hindi/Hinglish -> 'hi'."""
+    msg = (message or "").strip()
+    low = msg.lower()
+    if any("\u0900" <= ch <= "\u097f" for ch in msg):
+        return "hi"
+    if re.search(r"\b(hindi|hinglish|हिंदी|हिन्दी)\b", low):
+        return "hi"
+    if re.search(r"\b(english|अंग्रेजी)\b", low) and len(msg.split()) <= 5:
+        return "en"
+    tokens = set(re.findall(r"[a-zA-Z]+", low))
+    if len(tokens & HINGLISH_MARKERS) >= 1:
+        return "hi"
+    if requested_lang == "hi":
+        return "hi"
+    if history:
+        last_user = next((t.get("content", "") for t in reversed(history) if t.get("role") == "user"), "")
+        if any("\u0900" <= ch <= "\u097f" for ch in last_user):
+            return "hi"
+    return "en"
+
+
+def _is_language_switch_only(message: str) -> Optional[str]:
+    low = re.sub(r"[^\w\s\u0900-\u097f]", "", (message or "").strip().lower())
+    if low in {"hindi", "hindi me", "hindi mein", "in hindi", "हिंदी", "हिन्दी", "हिंदी में"}:
+        return "hi"
+    if low in {"english", "in english", "english me", "अंग्रेजी", "अंग्रेजी में"}:
+        return "en"
+    return None
 
 
 def _structured_safe_guidance(
@@ -106,147 +174,185 @@ def _structured_safe_guidance(
     has_image: bool,
 ) -> str:
     q = f"{message} {crop or ''} {topic or ''}".lower()
-    is_hi = language == "hi" or any("\u0900" <= ch <= "\u097f" for ch in message)
+    is_hi = language == "hi"
 
-    if has_image:
+    # Ambiguous numbered wheat/crop variety or seed product query (e.g., "1650 गेहूँ")
+    num_match = re.search(r"\b(\d{3,4})\b", message or "")
+    if num_match and any(k in q for k in ["गेहूँ", "गेहूं", "wheat", "gehu", "gehun", "धान", "paddy", "बीज", "seed"]):
+        code = num_match.group(1)
         if is_hi:
             return (
-                "**फ़ोटो आधारित प्रारंभिक कृषि मार्गदर्शन (निदान नहीं):**\n\n"
-                "ध्यान दें: केवल फ़ोटो देखकर किसी फसल रोग या कीट का पक्का निदान नहीं किया जा सकता।\n\n"
-                "**खेत में जांच के मुख्य बिंदु:**\n"
-                "• देखें कि धब्बे, पीलापन या मुरझाना नई पत्तियों पर है या पुरानी पत्तियों पर।\n"
-                "• पत्तियों की निचली सतह पर कीट, अंडे या सफेद/भूरे पाउडर जैसे लक्षण जांचें।\n"
-                "• मिट्टी में अधिक नमी (जलभराव) या सूखेपन की स्थिति देखें।\n"
-                "• प्रभावित पौधों को अलग से चिन्हित करें और तुरंत बिना पुष्टि के किसी रासायनिक दवा की मात्रा न डालें।\n\n"
-                "**अगला कदम:**\n"
-                "• सटीक पहचान के लिए प्रभावित पत्ती/पौधे के साथ **क्रान्ति ई-फसल कृषि सेवा केंद्र, रीवा (9009397520)** या नजदीकी **कृषि विज्ञान केंद्र (KVK)** से संपर्क करें।\n"
-                "• लाइव एआई इमेज विश्लेषण सक्षम करने के लिए एडमिन `.env` में `GEMINI_API_KEY` या `OPENAI_API_KEY` कॉन्फ़िगर कर सकते हैं।"
+                f"**{code} गेहूँ / बीज के बारे में स्पष्टीकरण:**\n\n"
+                f"कृपया स्पष्ट करें कि आप **'{code}'** से क्या जानना चाहते हैं:\n"
+                f"1. **क्या यह किसी गेहूँ की किस्म (Wheat Variety)** का नंबर है (जैसे HI {code} / GW {code} / HD सीरीज)?\n"
+                f"2. **या यह किसी कंपनी के बीज उत्पाद/पैक** का नाम या कोड है?\n\n"
+                f"• हम बिना सत्यापित कृषि स्रोत के किसी किस्म की उपज या अवधि का अनुमान नहीं लगाते।\n"
+                f"• यदि आप पूरा किस्म नाम या ब्रांड बताएँ (या पैक की फ़ोटो भेजें), तो मैं सटीक जानकारी दे सकूँगा। रीवा में उपलब्ध बीज किस्मों के लिए **9009397520** पर व्हाट्सएप भी कर सकते हैं।"
             )
         return (
-            "**Preliminary Crop Photo Guidance (Not a Definitive Diagnosis):**\n\n"
-            "Important: A photograph alone cannot confirm a definitive plant disease or pest diagnosis.\n\n"
-            "**What to inspect in the field:**\n"
-            "• Check whether yellowing, spots, or curling appear first on older lower leaves or new upper shoots.\n"
-            "• Inspect the underside of leaves for insects, webbing, larvae, or powdery/rusty fungal growth.\n"
-            "• Check soil moisture—both waterlogging and drought stress can mimic disease symptoms.\n"
-            "• Avoid applying any chemical spray or unverified dosage before confirming the actual cause.\n\n"
-            "**Recommended Next Step:**\n"
-            "• Bring a fresh sample or share details with **Kranti E Fasal Krishi Seva Kendra, Rewa (9009397520)** or a qualified agronomist / **KVK Rewa**.\n"
-            "• Note: Configure `GEMINI_API_KEY` or `OPENAI_API_KEY` in the backend `.env` to enable live multimodal AI responses."
+            f"**Clarification about {code} Wheat / Seed:**\n\n"
+            f"Could you clarify what you mean by **'{code}'**:\n"
+            f"1. A **wheat variety code** (e.g., HI {code} / GW {code} / HD series)?\n"
+            f"2. Or a **specific commercial seed product / pack**?\n\n"
+            f"• We do not invent unverified variety yield or duration figures.\n"
+            f"• Share the full variety name or seed brand for verified guidance, or contact **Kranti E Fasal Krishi Seva Kendra (9009397520)** for current Rewa store stock."
         )
 
-    if any(k in q for k in ["seed", "बीज", "paddy", "धान", "wheat", "गेहूँ", "sow", "बुवाई"]):
+    if any(k in q for k in ["पीला", "पीले", "yellow", "पत्ते", "पत्ती", "leaf", "pest", "disease", "कीट", "रोग", "फफूंद", "fung", "weed", "खरपतवार", "मुरझा"]):
+        if is_hi:
+            return (
+                "**फसल में पत्ते पीले होने / रोग के संभावित कारण और अगला कदम:**\n\n"
+                "• **पोषक तत्व की कमी:** नाइट्रोजन (पुरानी निचली पत्तियों पर पीलापन), ज़िंक या आयरन (नई ऊपरी पत्तियों पर पीलापन) की कमी से पत्ते पीले पड़ सकते हैं।\n"
+                "• **पानी का तनाव:** खेत में अधिक जलभराव (जड़ों में हवा की कमी) या लंबे सूखेपन से भी पत्तियाँ पीली होती हैं।\n"
+                "• **कीट या फफूंद रोग:** पत्तियों की निचली सतह पर रस चूसने वाले कीट, धब्बे या फफूंद की जांच करें।\n\n"
+                "**क्या करें:**\n"
+                "• सबसे पहले अपनी फसल का नाम, बुवाई के दिन और यह बताएं कि पीलापन नई पत्तियों पर है या पुरानी पत्तियों पर।\n"
+                "• बिना सही कारण की पुष्टि के किसी रासायनिक दवा की मात्रा न डालें। सटीक जांच के लिए फ़ोटो अपलोड करें या **9009397520** / केवीके रीवा से सलाह लें।"
+            )
+        return (
+            "**Possible Causes of Yellowing Leaves & Next Steps:**\n\n"
+            "• **Nutrient Deficiency:** Older lower leaves turning yellow often points toward nitrogen deficiency; younger upper leaves turning yellow can relate to iron, zinc, or sulphur imbalance.\n"
+            "• **Water Stress:** Both waterlogging (poor root aeration) and drought stress cause leaf yellowing.\n"
+            "• **Pests or Fungal Spots:** Inspect leaf undersides for sucking pests, insects, or spots.\n\n"
+            "**What to do next:**\n"
+            "• Tell me your crop name, days after sowing, and whether yellowing is on older or newer leaves.\n"
+            "• Avoid unverified chemical sprays before confirming the cause. Upload a clear crop photo or contact **9009397520** / KVK Rewa."
+        )
+
+    if any(k in q for k in ["irrigat", "सिंचाई", "water", "पानी", "weather", "मौसम", "rain", "बारिश", "sinchai"]):
+        if is_hi:
+            return (
+                "**गेहूँ / फसल सिंचाई की सही अवस्थाएं:**\n\n"
+                "• **पहली सिंचाई (सबसे महत्वपूर्ण — CRI अवस्था):** गेहूँ में बुवाई के **20 से 25 दिन बाद** (ताज मूल अवस्था) पहली सिंचाई अवश्य करें।\n"
+                "• **दूसरी सिंचाई:** बुवाई के **40–45 दिन बाद** (कल्ले फूटने की अवस्था)।\n"
+                "• **तीसरी व चौथी सिंचाई:** **60–65 दिन** (गाँठ बनने) और **80–85 दिन** (फूल/बाली निकलने की अवस्था)।\n"
+                "• **पाँचवीं सिंचाई:** **100–105 दिन** (दूधिया/दाना भरने की अवस्था)।\n"
+                "• मिट्टी के प्रकार (भारी/हल्की) और बारिश के अनुसार अंतर थोड़ा बदल सकता है।"
+            )
+        return (
+            "**Wheat & Crop Irrigation Schedule:**\n\n"
+            "• **1st Irrigation (Most Critical — CRI Stage):** **20–25 days after sowing** (Crown Root Initiation).\n"
+            "• **2nd Irrigation:** **40–45 days** (Active tillering stage).\n"
+            "• **3rd & 4th Irrigations:** **60–65 days** (Jointing) and **80–85 days** (Flowering / heading).\n"
+            "• **5th Irrigation:** **100–105 days** (Milking / grain filling stage).\n"
+            "• Adjust timing slightly based on soil moisture, soil type, and local rainfall."
+        )
+
+    if any(k in q for k in ["fertilizer", "खाद", "khad", "nutrition", "पोषण", "npk", "urea", "dap", "यूरिया", "डीएपी", "soil", "मिट्टी"]):
+        if is_hi:
+            return (
+                "**गेहूँ व फसल में संतुलित खाद प्रबंधन:**\n\n"
+                "• **मृदा परीक्षण (Soil Health Card):** खाद की सही मात्रा मिट्टी जांच के आधार पर तय करना सबसे सुरक्षित और लाभकारी है।\n"
+                "• **बुवाई के समय (आधार खाद):** फॉस्फोरस (जैसे DAP/SSP) और पोटाश (MOP) की पूरी मात्रा तथा नाइट्रोजन का एक हिस्सा बुवाई के समय दिया जाता है।\n"
+                "• **टॉप ड्रेसिंग (ऊपरी खाद):** शेष नाइट्रोजन (यूरिया) को पहली सिंचाई (20–25 दिन) और कल्ले फूटने की अवस्था में विभाजित करके दें।\n"
+                "• **जैविक व सूक्ष्म पोषण:** गोबर खाद/वर्मीकम्पोस्ट और मिट्टी जांच में कमी होने पर ज़िंक/सल्फर का उपयोग करें। अपनी फसल व क्षेत्रफल बताएं तो और सटीक मार्गदर्शन दे सकता हूँ।"
+            )
+        return (
+            "**Balanced Fertilizer Guidance for Wheat & Field Crops:**\n\n"
+            "• **Follow Soil Testing:** Base exact fertilizer quantities on a Soil Health Card / soil test.\n"
+            "• **Basal Application (At Sowing):** Full Phosphorus & Potash along with part of Nitrogen is generally applied at sowing.\n"
+            "• **Top Dressing:** Split remaining Nitrogen (e.g., Urea) around the first irrigation (20–25 DAS) and tillering stage.\n"
+            "• **Organic & Micronutrients:** Incorporate compost/vermicompost and apply Zinc/Sulphur only if soil tests or symptoms indicate deficiency."
+        )
+
+    if any(k in q for k in ["seed", "बीज", "paddy", "धान", "wheat", "गेहूँ", "गेहूं", "sow", "बुवाई"]):
         if is_hi:
             return (
                 "**बीज चयन एवं बुवाई मार्गदर्शन:**\n\n"
                 "• **प्रमाणित बीज चुनें:** हमेशा सीलबंद, ताज़ा बैच और विश्वसनीय स्रोत से प्रमाणित बीज लें।\n"
-                "• **मौसम व क्षेत्र के अनुसार किस्म:** रीवा एवं विंध्य क्षेत्र की मिट्टी और सिंचाई सुविधा (सिंचित/असिंचित) के अनुसार अवधि वाली किस्म चुनें।\n"
-                "• **अंकुरण जांच:** बुवाई से पहले छोटे हिस्से में अंकुरण प्रतिशत की जांच करना लाभदायक होता है।\n"
+                "• **क्षेत्र व सिंचाई के अनुसार किस्म:** रीवा एवं मध्य प्रदेश की मिट्टी और सिंचाई सुविधा (सिंचित/असिंचित) के अनुसार समय से बुवाई या पछेती किस्म चुनें।\n"
                 "• **बीज उपचार:** बुवाई पूर्व बीज उपचार के लिए उत्पाद लेबल या कृषि विशेषज्ञ के निर्देशों का पालन करें।\n\n"
-                "वर्तमान मौसमी बीज उपलब्धता के लिए **9009397520** पर व्हाट्सएप या कॉल करें।"
+                "यदि आप किसी विशेष किस्म का नाम पूछ रहे हैं, तो कृपया उसका पूरा नाम लिखें। वर्तमान स्टॉक के लिए **9009397520** पर संपर्क करें।"
             )
         return (
             "**Seed Selection & Sowing Guidance:**\n\n"
-            "• **Choose Certified Seed:** Always buy sealed packs with clear lot details and valid germination standards.\n"
-            "• **Match Local Conditions:** Select crop duration (early/medium/late) according to Rewa soil type and irrigation availability.\n"
-            "• **Seedbed Preparation:** Ensure well-levelled soil with adequate moisture at sowing time for uniform emergence.\n"
-            "• **Seed Treatment:** Follow verified label guidance or local agronomist advice before sowing.\n\n"
-            "Contact **Kranti E Fasal Krishi Seva Kendra (9009397520)** for current seasonal seed availability."
-        )
-
-    if any(k in q for k in ["fertilizer", "खाद", "nutrition", "पोषण", "npk", "urea", "dap", "soil", "मिट्टी"]):
-        if is_hi:
-            return (
-                "**खाद एवं संतुलित फसल पोषण मार्गदर्शन:**\n\n"
-                "• **मृदा परीक्षण (Soil Test):** उर्वरक की सही मात्रा तय करने के लिए मिट्टी की जांच सबसे विश्वसनीय आधार है।\n"
-                "• **संतुलित पोषण:** नाइट्रोजन, फॉस्फोरस, पोटाश के साथ आवश्यकतानुसार जैविक खाद (गोबर खाद / वर्मीकम्पोस्ट) का उपयोग मिट्टी की उर्वरता बढ़ाता है।\n"
-                "• **सही समय पर प्रयोग:** फॉस्फोरस व पोटाश प्रायः बुवाई के समय और नाइट्रोजन को फसल की अवस्था के अनुसार विभाजित मात्रा में दिया जाता है।\n"
-                "• **सावधानी:** अत्यधिक उर्वरक प्रयोग से बचें और कृषि विशेषज्ञ की संस्तुति का पालन करें।"
-            )
-        return (
-            "**Fertilizer & Balanced Crop Nutrition Guidance:**\n\n"
-            "• **Base on Soil Testing:** A soil health card / soil test is the best guide for exact nutrient requirements.\n"
-            "• **Integrated Nutrient Management:** Combine organic matter (compost/vermicompost) with balanced major and micronutrients for long-term soil health.\n"
-            "• **Split Application:** Basal nutrients are typically applied near sowing, while nitrogen top-dressing is split across active vegetative stages.\n"
-            "• **Avoid Over-Application:** Excess fertilizer increases cost and can attract sucking pests. Consult KVK or our store agronomist for your crop stage."
-        )
-
-    if any(k in q for k in ["irrigat", "सिंचाई", "water", "पानी", "weather", "मौसम", "rain", "बारिश"]):
-        if is_hi:
-            return (
-                "**सिंचाई एवं मौसम आधारित कृषि सलाह:**\n\n"
-                "• **क्रांतिक अवस्थाएं:** फसल की महत्वपूर्ण अवस्थाओं (जैसे गेहूँ में कल्ले फूटने व बाली निकलने, धान में फूल आने) पर नमी की कमी न होने दें।\n"
-                "• **बारिश पूर्व सावधानी:** भारी बारिश का पूर्वानुमान हो तो छिड़काव टालें और खेत में जलभराव न होने दें।\n"
-                "• **गर्मी में सिंचाई:** अधिक तापमान में सुबह या शाम हल्की सिंचाई करना सबसे सुरक्षित रहता है।\n"
-                "• ऊपर दिए गए लाइव मौसम खंड में रीवा का ताज़ा मौसम पूर्वानुमान देखें।"
-            )
-        return (
-            "**Irrigation & Weather-Smart Farming Guidance:**\n\n"
-            "• **Critical Growth Stages:** Prioritize moisture during key stages (e.g., crown root initiation & grain filling in wheat; panicle initiation & flowering in paddy).\n"
-            "• **Before Rain:** Pause foliar sprays when rain is forecast and keep drainage channels clear to prevent root rot.\n"
-            "• **Heat Management:** Irrigate during early morning or evening hours during high heat to reduce evaporation loss.\n"
-            "• Check the live Rewa Weather & Crop Alert banner on the homepage for real-time updates."
-        )
-
-    if any(k in q for k in ["pest", "disease", "कीट", "रोग", "फफूंद", "fung", "weed", "खरपतवार", "yellow", "पीला"]):
-        if is_hi:
-            return (
-                "**फसल रोग, कीट एवं खरपतवार प्रबंधन (सुरक्षित सलाह):**\n\n"
-                "• **नियमित निरीक्षण:** सप्ताह में 2 बार खेत में जाकर पत्तियों, तने और जड़ों की जांच करें।\n"
-                "• **एकीकृत कीट प्रबंधन (IPM):** खेत की मेड़ें साफ रखें, फसल चक्र अपनाएं और आवश्यकता होने पर ही उपचार करें।\n"
-                "• **मात्रा एवं सुरक्षा नियम:** किसी भी कीटनाशक, फफूंदनाशक या खरपतवारनाशी की मात्रा केवल उत्पाद के आधिकारिक लेबल और कृषि विशेषज्ञ की सलाह के अनुसार लें।\n"
-                "• **सुरक्षा सावधानियाँ:** छिड़काव करते समय मास्क, दस्ताने पहनें, हवा की दिशा के विपरीत स्प्रे न करें और कटाई से पहले प्रतीक्षा अवधि (PHI) का पालन करें।\n\n"
-                "सटीक पहचान के लिए फसल की फ़ोटो अपलोड करें या **9009397520** पर संपर्क करें।"
-            )
-        return (
-            "**Crop Disease, Pest & Weed Management (Safety-First Guidance):**\n\n"
-            "• **Regular Field Scouting:** Inspect crop leaves (top and underside), stems, and field borders twice a week for early detection.\n"
-            "• **Integrated Pest Management (IPM):** Prioritize clean cultivation, crop rotation, resistant varieties, and mechanical/biological controls first.\n"
-            "• **Dosage & Label Compliance:** Never guess chemical dosages. Always follow the verified product label and a qualified agricultural expert's advice.\n"
-            "• **Spraying Safety:** Wear protective gloves and mask, avoid spraying in high wind or midday heat, and follow the Pre-Harvest Interval (PHI).\n\n"
-            "For severe or unclear symptoms, consult **KVK Rewa** or **Kranti E Fasal Krishi Seva Kendra (9009397520)**."
+            "• **Choose Certified Seed:** Always buy sealed packs with clear lot details and verified germination standards.\n"
+            "• **Match Local Conditions:** Select timely-sown or late-sown varieties suited to Rewa soil and irrigation availability.\n"
+            "• **Seed Treatment:** Follow official label instructions or local agronomist advice before sowing.\n\n"
+            "Share the full variety name if you want specific guidance, or contact **9009397520** for store availability."
         )
 
     if is_hi:
         return (
-            "**क्रान्ति बीज एआई कृषि सहायक में आपका स्वागत है।**\n\n"
-            "आप मुझसे हिंदी या अंग्रेजी में निम्न विषयों पर मार्गदर्शन ले सकते हैं:\n"
-            "• **फसल जानकारी और बीज चयन** (धान, गेहूँ, दलहन, तिलहन, सब्जियाँ)\n"
-            "• **खाद और मृदा पोषण** (संतुलित उर्वरक एवं जैविक विकल्प)\n"
-            "• **सिंचाई और मौसम आधारित सलाह**\n"
-            "• **फसल रोग, कीट और खरपतवार सुरक्षा मार्गदर्शन** (फ़ोटो अपलोड सहित)\n\n"
-            "कृपया अपनी फसल का नाम, फसल की अवस्था (दिन) और समस्या का विवरण लिखें ताकि मैं बेहतर मार्गदर्शन दे सकूँ।"
+            "कृपया अपनी फसल का नाम (जैसे गेहूँ, धान, चना, सरसों या सब्जी) और अपनी मुख्य समस्या या सवाल (सिंचाई, खाद, बीज किस्म या पत्ती का लक्षण) थोड़ा स्पष्ट लिखें ताकि मैं सीधे सटीक उत्तर दे सकूँ।"
         )
     return (
-        "**Welcome to the KRANTI BEEJ AI Agriculture Assistant.**\n\n"
-        "You can ask questions in English or Hindi about:\n"
-        "• **Crop Information & Seed Selection** (Paddy, Wheat, Pulses, Mustard, Vegetables)\n"
-        "• **Fertilizers & Soil Nutrition** (Balanced nutrition & organic practices)\n"
-        "• **Irrigation & Weather-Based Farming Advice**\n"
-        "• **Disease, Pest & Weed Management** (including crop photo upload for preliminary observation)\n\n"
-        "Share your crop name, growth stage (days after sowing), and field observation for tailored guidance."
+        "Please share your crop name (e.g., Wheat, Paddy, Gram, Mustard, Vegetables) and your specific question (irrigation, fertilizer, variety, or crop symptom) so I can give you a direct answer."
     )
 
 
 async def generate_agri_response(
     message: str,
-    language: str = "en",
+    language: str = "auto",
     crop: Optional[str] = None,
     topic: Optional[str] = None,
     image_bytes: Optional[bytes] = None,
     mime_type: str = "image/jpeg",
+    history: Optional[List[Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
-    lang_label = "Hindi (हिंदी)" if language == "hi" else "English"
-    prompt_parts = [f"Preferred reply language: {lang_label}."]
+    # 1. Handle explicit language switch request cleanly without repeating welcome message
+    switch_to = _is_language_switch_only(message)
+    if switch_to == "hi":
+        return {
+            "reply": "जी बिल्कुल! अब मैं आपके सभी कृषि प्रश्नों का उत्तर सरल हिंदी में दूँगा। कृपया अपनी फसल (जैसे गेहूँ, धान, चना, सरसों) या खेती से जुड़ा प्रश्न पूछें।",
+            "detected_language": "hi",
+            "provider": "language_switch",
+            "safety_notice": SAFETY_NOTICE_HI,
+            "ai_api_configured": bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY),
+        }
+    if switch_to == "en":
+        return {
+            "reply": "Sure! I will reply in clear English. Please ask your question about crops, seeds, irrigation, fertilizers, or plant care.",
+            "detected_language": "en",
+            "provider": "language_switch",
+            "safety_notice": SAFETY_NOTICE_EN,
+            "ai_api_configured": bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY),
+        }
+
+    # 2. Detect actual language (Hindi / Hinglish / English)
+    resolved_lang = detect_language(message, requested_lang=language, history=history)
+    is_hi = resolved_lang == "hi"
+    lang_label = "simple Hindi (सरल हिंदी — देवनागरी लिपि में)" if is_hi else "clear English"
+
+    # 3. Check if a specific numeric code (like "1650") matches any real KRANTI BEEJ store product
+    store_context = ""
+    num_match = re.search(r"\b(\d{3,4})\b", message or "")
+    if num_match:
+        code = num_match.group(1)
+        try:
+            matched_prods = await db_manager.db["products"].find(
+                {
+                    "is_active": True,
+                    "is_demo": {"$ne": True},
+                    "$or": [
+                        {"name_en": {"$regex": code, "$options": "i"}},
+                        {"name_hi": {"$regex": code, "$options": "i"}},
+                        {"brand": {"$regex": code, "$options": "i"}},
+                    ],
+                }
+            ).to_list(3)
+            if matched_prods:
+                names = ", ".join(p.get("name_en", "") for p in matched_prods)
+                store_context = f"\nNote: Matching KRANTI BEEJ store product(s) found for '{code}': {names}."
+            else:
+                store_context = (
+                    f"\nNote: No store product matching '{code}' is currently listed in KRANTI BEEJ inventory. "
+                    f"If '{code}' is ambiguous (e.g., '{code} गेहूँ'), ask whether the user means a wheat variety or a seed product, "
+                    f"and do not invent unverified variety statistics."
+                )
+        except Exception:
+            pass
+
+    prompt_parts = [
+        f"Reply STRICTLY in {lang_label}. Do NOT repeat a welcome message or menu list; answer the farmer's question directly."
+    ]
     if crop:
-        prompt_parts.append(f"Crop: {crop}")
+        prompt_parts.append(f"Selected Crop: {crop}")
     if topic:
         prompt_parts.append(f"Topic: {topic}")
-    if image_bytes:
-        prompt_parts.append(
-            "The farmer uploaded a crop photo. Provide cautious preliminary visual observations only (NOT a definitive diagnosis), suggest field checks, safety precautions, and consulting a local agricultural expert."
-        )
-    prompt_parts.append(f"Farmer's question: {message}")
+    if store_context:
+        prompt_parts.append(store_context)
+    prompt_parts.append(f"Farmer's message: {message}")
     full_prompt = "\n".join(prompt_parts)
 
     provider = "guided_agronomy_mode"
@@ -254,13 +360,13 @@ async def generate_agri_response(
 
     if settings.GEMINI_API_KEY:
         try:
-            reply_text = await _call_gemini(full_prompt, image_bytes, mime_type)
+            reply_text = await _call_gemini(full_prompt, image_bytes, mime_type, history=history)
             provider = f"gemini:{settings.GEMINI_MODEL}"
         except Exception:
             reply_text = ""
     if not reply_text and settings.OPENAI_API_KEY:
         try:
-            reply_text = await _call_openai(full_prompt, image_bytes, mime_type)
+            reply_text = await _call_openai(full_prompt, image_bytes, mime_type, history=history)
             provider = f"openai:{settings.OPENAI_MODEL}"
         except Exception:
             reply_text = ""
@@ -268,15 +374,15 @@ async def generate_agri_response(
     if not reply_text:
         reply_text = _structured_safe_guidance(
             message=message,
-            language=language,
+            language=resolved_lang,
             crop=crop,
             topic=topic,
             has_image=bool(image_bytes),
         )
 
-    is_hi = language == "hi" or any("\u0900" <= ch <= "\u097f" for ch in message)
     return {
         "reply": reply_text,
+        "detected_language": resolved_lang,
         "provider": provider,
         "safety_notice": SAFETY_NOTICE_HI if is_hi else SAFETY_NOTICE_EN,
         "ai_api_configured": bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY),

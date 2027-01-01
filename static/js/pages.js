@@ -947,18 +947,27 @@
       msgHost.scrollTop = msgHost.scrollHeight;
     }
 
+    const chatHistory = [];
+
     async function sendText(promptText) {
       appendBubble("user", promptText);
+      const langSel = document.getElementById("aiLang");
       try {
         const res = await apiJson("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: promptText,
-            language: document.getElementById("aiLang").value,
+            language: langSel ? langSel.value : "auto",
             crop: document.getElementById("aiCrop").value.trim() || null,
+            history: chatHistory.slice(-10),
           }),
         });
+        if (langSel && res.detected_language && (res.detected_language === "hi" || res.detected_language === "en")) {
+          langSel.value = res.detected_language;
+        }
+        chatHistory.push({ role: "user", content: promptText });
+        chatHistory.push({ role: "assistant", content: res.reply });
         appendBubble("bot", res.reply, res.safety_notice);
       } catch (err) {
         appendBubble("bot", `Error: ${err.message}`);

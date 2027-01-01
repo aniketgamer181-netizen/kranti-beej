@@ -19,6 +19,7 @@ async def ai_chat(payload: AIChatRequest):
         language=payload.language,
         crop=payload.crop,
         topic=payload.topic,
+        history=[t.model_dump() for t in payload.history[-10:]],
     )
 
 
