@@ -181,7 +181,7 @@ window.t = function (key) {
   return (window.KB_I18N[lang] && window.KB_I18N[lang][key]) || window.KB_I18N.en[key] || key;
 };
 
-window.applyLanguage = function (lang) {
+window.applyLanguage = function (lang, silent = false) {
   localStorage.setItem("kb_lang", lang);
   document.documentElement.lang = lang === "hi" ? "hi" : "en";
   document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -196,5 +196,7 @@ window.applyLanguage = function (lang) {
       el.textContent = val;
     }
   });
-  document.dispatchEvent(new CustomEvent("kb:langchange", { detail: { lang } }));
+  if (!silent) {
+    document.dispatchEvent(new CustomEvent("kb:langchange", { detail: { lang } }));
+  }
 };

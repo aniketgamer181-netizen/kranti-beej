@@ -22,12 +22,19 @@
   <meta name="twitter:title" content="{{ meta_title }}" />
   <meta name="twitter:description" content="{{ meta_description }}" />
 
-  <!-- Google Fonts: Editorial Serif + Modern UI Sans + Devanagari -->
+  <!-- Preload Hero LCP Image on Homepage -->
+  {% if page_id == 'home' %}
+  <link rel="preload" as="image" href="/static/images/hero-farmer.webp" imagesrcset="/static/images/hero-farmer-768.webp 768w, /static/images/hero-farmer.webp 1344w" imagesizes="(max-width: 768px) 100vw, 1280px" fetchpriority="high" />
+  {% endif %}
+
+  <!-- Google Fonts (Non-Render-Blocking with swap) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
 
-  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/styles.min.css?v={{ asset_v }}" />
 
   <!-- Verified LocalBusiness Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -55,15 +62,17 @@
   </script>
 </head>
 <body data-page="{{ page_id }}">
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
   <!-- Top Announcement Bar -->
   <div class="announcement-bar">
     <div class="container announcement-inner">
       <div class="announcement-text">
-        <span class="announcement-dot"></span>
+        <span class="announcement-dot" aria-hidden="true"></span>
         <span id="announcementText">{{ shop.announcement_en or 'Kranti E Fasal Krishi Seva Kendra, Rewa • Call / WhatsApp: 9009397520' }}</span>
       </div>
       <div class="announcement-actions">
-        <a href="tel:9009397520">📞 9009397520</a>
+        <a href="tel:9009397520" aria-label="Call KRANTI BEEJ at 9009397520"><span aria-hidden="true">📞</span> 9009397520</a>
         <div class="lang-toggle" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-lang="en">EN</button>
           <button type="button" class="lang-btn" data-lang="hi">हिंदी</button>
@@ -92,28 +101,29 @@
         </a>
 
         <form id="headerSearchForm" class="header-search" role="search">
+          <label for="headerSearchInput" class="sr-only">Search agricultural products</label>
           <input id="headerSearchInput" type="search" data-i18n="search_placeholder" placeholder="Search seeds, paddy, wheat, fertilizers, sprayers..." />
-          <button type="submit" aria-label="Search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <button type="submit" aria-label="Search products">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
         </form>
 
         <div class="header-icons">
-          <a id="headerAccountLink" href="/login" class="icon-btn">
-            <span>👤</span>
+          <a id="headerAccountLink" href="/login" class="icon-btn" aria-label="Account">
+            <span aria-hidden="true">👤</span>
             <span class="btn-label" data-i18n="account">Account</span>
           </a>
-          <a href="/account#wishlist" class="icon-btn">
-            <span>♥</span>
+          <a href="/account#wishlist" class="icon-btn" aria-label="Wishlist">
+            <span aria-hidden="true">♥</span>
             <span class="btn-label" data-i18n="wishlist">Wishlist</span>
             <span id="headerWishCount" class="badge-count">0</span>
           </a>
-          <a href="/cart" class="icon-btn">
-            <span>🛒</span>
+          <a href="/cart" class="icon-btn" aria-label="Shopping Cart">
+            <span aria-hidden="true">🛒</span>
             <span class="btn-label" data-i18n="cart">Cart</span>
             <span id="headerCartCount" class="badge-count">0</span>
           </a>
-          <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu">☰</button>
+          <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
         </div>
       </div>
 
@@ -132,7 +142,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
@@ -152,7 +162,7 @@
           </p>
         </div>
         <div>
-          <h4 class="footer-title">Shop Categories</h4>
+          <h2 class="footer-title">Shop Categories</h2>
           <ul class="footer-links">
             <li><a href="/shop?category=seeds">Seeds (बीज)</a></li>
             <li><a href="/shop?category=paddy-seeds">Paddy Seeds (धान)</a></li>
@@ -163,7 +173,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="footer-title">Farmer Services</h4>
+          <h2 class="footer-title">Farmer Services</h2>
           <ul class="footer-links">
             <li><a href="/ai-assistant">AI Agriculture Assistant</a></li>
             <li><a href="/crop-solutions">Crop Solutions</a></li>
@@ -174,7 +184,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="footer-title">Policies &amp; Store Portal</h4>
+          <h2 class="footer-title">Policies &amp; Store Portal</h2>
           <ul class="footer-links">
             <li><a href="/privacy-policy">Privacy Policy</a></li>
             <li><a href="/terms">Terms &amp; Conditions</a></li>
@@ -191,14 +201,14 @@
   </footer>
 
   <!-- Floating WhatsApp Enquiry Button -->
-  <a class="wa-float" href="https://wa.me/919009397520?text=Namaste%20KRANTI%20BEEJ%2C%20I%20need%20help%20with%20agricultural%20products." target="_blank" rel="noopener">
-    <span>💬</span> <span>WhatsApp: 9009397520</span>
+  <a class="wa-float" href="https://wa.me/919009397520?text=Namaste%20KRANTI%20BEEJ%2C%20I%20need%20help%20with%20agricultural%20products." target="_blank" rel="noopener" aria-label="Chat with KRANTI BEEJ on WhatsApp 9009397520">
+    <span aria-hidden="true">💬</span> <span>WhatsApp: 9009397520</span>
   </a>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script src="/static/js/i18n.js"></script>
-  <script src="/static/js/app.js"></script>
-  <script src="/static/js/pages.js"></script>
+  <script defer src="/static/js/i18n.min.js?v={{ asset_v }}"></script>
+  <script defer src="/static/js/app.min.js?v={{ asset_v }}"></script>
+  <script defer src="/static/js/pages.min.js?v={{ asset_v }}"></script>
 </body>
 </html>

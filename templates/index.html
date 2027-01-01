@@ -5,7 +5,7 @@
 <section class="hero-wrap">
   <div class="container">
     <div class="hero-card">
-      <img id="heroBannerImg" src="/static/images/hero-farmer.jpg" alt="Indian farmer in lush fields - KRANTI BEEJ Rewa" class="hero-bg" />
+      <img id="heroBannerImg" src="/static/images/hero-farmer.webp" srcset="/static/images/hero-farmer-768.webp 768w, /static/images/hero-farmer.webp 1344w" sizes="(max-width: 768px) 100vw, 1280px" width="1344" height="756" fetchpriority="high" loading="eager" decoding="async" alt="Indian farmer in lush fields - KRANTI BEEJ Rewa" class="hero-bg" />
       <div class="hero-overlay"></div>
       <div class="hero-content">
         <div class="hero-badge" data-i18n="hero_badge">Kranti E Fasal Krishi Seva Kendra • Rewa, MP</div>
@@ -220,6 +220,7 @@
         <p class="section-subtitle" style="margin-top:6px;" data-i18n="news_desc">Receive Kharif &amp; Rabi sowing reminders and store availability updates from Kranti E Fasal Krishi Seva Kendra.</p>
       </div>
       <form id="newsletterForm" class="newsletter-form">
+        <label for="newsletterInput" class="sr-only">Phone number or email for seasonal alerts</label>
         <input id="newsletterInput" type="text" required placeholder="Enter phone number or email..." />
         <button type="submit" class="btn btn-primary" data-i18n="news_btn">Subscribe</button>
       </form>

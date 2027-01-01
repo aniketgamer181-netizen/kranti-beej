@@ -1,10 +1,13 @@
 """KRANTI BEEJ — FastAPI Main Application, Page Routes, and SEO Endpoints."""
 import asyncio
+import hashlib
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape as xml_escape
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -32,6 +35,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -40,8 +44,37 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static assets
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+class CachedStaticFiles(StaticFiles):
+    """Serve static assets with long-term immutable browser caching."""
+    async def get_response(self, path: str, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code == 200:
+            lower = path.lower()
+            if lower.endswith((".webp", ".jpg", ".jpeg", ".png", ".svg", ".css", ".js", ".woff2")):
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                resp.headers["Vary"] = "Accept-Encoding"
+        return resp
+
+
+def _compute_asset_version() -> str:
+    h = hashlib.md5()
+    for rel in [
+        "static/css/styles.min.css",
+        "static/js/i18n.min.js",
+        "static/js/app.min.js",
+        "static/js/pages.min.js",
+    ]:
+        p = BASE_DIR / rel
+        if p.exists():
+            h.update(p.read_bytes())
+    return h.hexdigest()[:8] or "1"
+
+
+ASSET_VERSION = _compute_asset_version()
+
+# Mount static assets with long-term caching
+app.mount("/static", CachedStaticFiles(directory=str(BASE_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 # Include API routers
@@ -55,8 +88,23 @@ app.include_router(ai.router)
 app.include_router(admin.router)
 
 
+_SHOP_CACHE: dict = {"ts": 0.0, "data": {}}
+
+
+async def _get_cached_shop() -> dict:
+    now = time.time()
+    if _SHOP_CACHE["data"] and (now - _SHOP_CACHE["ts"]) < 60:
+        return _SHOP_CACHE["data"]
+    try:
+        shop = await db_manager.db["shop_info"].find_one({"_id": "primary"}) or {}
+        _SHOP_CACHE.update({"ts": now, "data": shop})
+        return shop
+    except Exception:
+        return _SHOP_CACHE["data"] or {}
+
+
 async def _base_ctx(request: Request, page_id: str, title: str, description: str):
-    shop = await db_manager.db["shop_info"].find_one({"_id": "primary"}) or {}
+    shop = await _get_cached_shop()
     return {
         "request": request,
         "page_id": page_id,
@@ -64,6 +112,7 @@ async def _base_ctx(request: Request, page_id: str, title: str, description: str
         "meta_description": description,
         "site_url": settings.SITE_URL.rstrip("/"),
         "google_site_verification": settings.GOOGLE_SITE_VERIFICATION,
+        "asset_v": ASSET_VERSION,
         "shop": shop,
     }
 

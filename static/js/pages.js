@@ -37,19 +37,19 @@
         const img = document.getElementById("heroBannerImg");
         const title = document.getElementById("heroBannerTitle");
         const sub = document.getElementById("heroBannerSubtitle");
-        if (img && hero.image) img.src = hero.image;
+        if (img && hero.image && hero.image !== "/static/images/hero-farmer.jpg") img.src = window.KB.optImg(hero.image, false);
         if (title) title.textContent = hi ? (hero.title_hi || hero.title_en) : hero.title_en;
         if (sub) sub.textContent = hi ? (hero.subtitle_hi || hero.subtitle_en) : hero.subtitle_en;
       }
 
-      // Circular Categories
+      // Circular Categories (ultra-fast 180x180 WebP thumbs with explicit dimensions)
       const catEl = document.getElementById("homeCategoryCircles");
       if (catEl) {
         catEl.innerHTML = cats
           .map(
             (c) => `
             <a class="cat-circle-item" href="/shop?category=${encodeURIComponent(c.slug)}">
-              <div class="cat-circle-thumb"><img src="${esc(c.image)}" alt="${esc(c.name_en)}" loading="lazy" /></div>
+              <div class="cat-circle-thumb"><img src="${esc(window.KB.optImg(c.image, true))}" alt="${esc(c.name_en)}" width="88" height="88" loading="lazy" decoding="async" /></div>
               <div class="cat-circle-name">${esc(hi ? c.name_hi : c.name_en)}</div>
               <div class="cat-circle-hi">${esc(hi ? c.name_en : c.name_hi)}</div>
             </a>`
@@ -261,7 +261,7 @@
       root.innerHTML = `
         <div class="product-detail-grid">
           <div class="detail-image-box">
-            <img src="${esc(p.image)}" alt="${esc(name)}" />
+            <img src="${esc(window.KB.optImg(p.image, false))}" alt="${esc(name)}" width="600" height="600" fetchpriority="high" decoding="async" />
           </div>
           <div>
             <div class="product-brand" style="font-size:0.86rem;">${esc(p.brand)}</div>
@@ -334,7 +334,7 @@
         (c) => `
         <a href="/shop?category=${encodeURIComponent(c.slug)}" class="product-card">
           <div class="product-media" style="aspect-ratio:4/3;">
-            <img src="${esc(c.image)}" alt="${esc(c.name_en)}" loading="lazy" />
+            <img src="${esc(window.KB.optImg(c.image, false))}" alt="${esc(c.name_en)}" width="600" height="450" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-brand">${c.product_count} item(s)</div>
@@ -372,7 +372,7 @@
             .map(
               (item) => `
               <div style="display:flex;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border-soft);">
-                <img src="${esc(item.image)}" alt="${esc(item.name_en)}" style="width:74px;height:74px;object-fit:cover;border-radius:12px;" />
+                <img src="${esc(window.KB.optImg(item.image, true))}" alt="${esc(item.name_en)}" width="74" height="74" loading="lazy" decoding="async" style="width:74px;height:74px;object-fit:cover;border-radius:12px;" />
                 <div style="flex:1;">
                   <a href="/product/${encodeURIComponent(item.slug)}" style="font-weight:700;color:var(--forest-950);">${esc(item.name_en)}</a>
                   <div style="font-size:0.82rem;color:var(--ink-500);">${esc(item.unit)}</div>

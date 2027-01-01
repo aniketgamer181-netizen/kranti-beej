@@ -417,11 +417,14 @@
       const backdrop = document.createElement("div");
       backdrop.id = "kbQrModal";
       backdrop.className = "qr-modal-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+      backdrop.setAttribute("aria-label", `QR Code for ${qr.name_en}`);
       backdrop.innerHTML = `
         <div class="qr-modal-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <strong style="color:#143325;font-size:1.05rem;">Unique Product QR Code</strong>
-            <button type="button" id="closeQrModal" class="btn btn-outline btn-sm">✕</button>
+            <button type="button" id="closeQrModal" class="btn btn-outline btn-sm" aria-label="Close QR dialog">✕</button>
           </div>
           <div style="font-weight:700;color:#1a211d;margin-top:4px;">${esc(qr.name_en)}</div>
           <div style="font-size:0.8rem;color:#5f6c64;">${esc(qr.brand)} • ${esc(qr.unit)}</div>
@@ -439,8 +442,15 @@
       `;
       document.body.appendChild(backdrop);
 
-      document.getElementById("closeQrModal").onclick = () => backdrop.remove();
-      backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+      const closeModal = () => {
+        backdrop.remove();
+        document.removeEventListener("keydown", onEsc);
+      };
+      const onEsc = (ev) => { if (ev.key === "Escape") closeModal(); };
+      document.addEventListener("keydown", onEsc);
+      document.getElementById("closeQrModal").onclick = closeModal;
+      backdrop.onclick = (e) => { if (e.target === backdrop) closeModal(); };
+      document.getElementById("closeQrModal").focus();
 
       // Download PNG (renders vector SVG to crisp 600x600 PNG)
       document.getElementById("dlQrPngBtn").onclick = () => {

@@ -25,7 +25,7 @@
     <div id="aiRecommendPanel">
       <div class="ai-workspace">
         <form id="aiRecommendForm" class="card">
-          <h3 style="font-family:var(--font-serif);margin-top:0;" data-i18n="rec_form_title">Tell Us About Your Farm</h3>
+          <h2 style="font-family:var(--font-serif);margin-top:0;font-size:1.4rem;" data-i18n="rec_form_title">Tell Us About Your Farm</h2>
 
           <div class="form-group">
             <label for="recLang" data-i18n="rec_label_lang">Language / भाषा</label>
@@ -95,7 +95,7 @@
         <!-- Recommendation Results & Side-by-Side Comparison -->
         <div>
           <div id="recSummaryBox" class="card" style="margin-bottom:20px;">
-            <h3 style="font-family:var(--font-serif);margin-top:0;" data-i18n="rec_intro_title">Personalized Store Recommendations</h3>
+            <h2 style="font-family:var(--font-serif);margin-top:0;font-size:1.4rem;" data-i18n="rec_intro_title">Personalized Store Recommendations</h2>
             <p style="color:var(--ink-500);margin:0;" data-i18n="rec_intro_desc">
               Fill in your crop, location, requirement, crop stage, and optional budget on the left. We will search only currently available KRANTI BEEJ store products, explain why each option fits, and let you compare products side by side.
             </p>
@@ -119,7 +119,7 @@
     <div id="aiChatPanel" style="display:none;">
       <div class="ai-workspace">
         <aside class="card">
-          <h3 style="font-family:var(--font-serif);margin-top:0;">Assistant Options</h3>
+          <h2 style="font-family:var(--font-serif);margin-top:0;font-size:1.4rem;">Assistant Options</h2>
           <div class="form-group">
             <label for="aiLang">Reply Language / भाषा</label>
             <select id="aiLang" class="form-control">
@@ -134,12 +134,14 @@
 
           <hr style="border:none;border-top:1px solid var(--border-soft);margin:18px 0;" />
 
-          <h4 style="margin:0 0 8px;font-size:0.9rem;">Upload Crop Photo (Preliminary Observation)</h4>
+          <h3 style="margin:0 0 8px;font-size:0.9rem;">Upload Crop Photo (Preliminary Observation)</h3>
           <form id="aiImageForm">
             <div class="form-group">
+              <label for="aiImageInput" class="sr-only">Select crop photo image</label>
               <input id="aiImageInput" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" required />
             </div>
             <div class="form-group">
+              <label for="aiImageNote" class="sr-only">Describe crop symptom</label>
               <input id="aiImageNote" class="form-control" type="text" placeholder="Describe symptom (e.g., leaf spots, yellowing)" />
             </div>
             <button type="submit" class="btn btn-gold btn-sm btn-block">Analyze Crop Photo Safely</button>
@@ -147,7 +149,7 @@
 
           <hr style="border:none;border-top:1px solid var(--border-soft);margin:18px 0;" />
 
-          <h4 style="margin:0 0 10px;font-size:0.9rem;">Quick Farming Topics &amp; FAQs</h4>
+          <h3 style="margin:0 0 10px;font-size:0.9rem;">Quick Farming Topics &amp; FAQs</h3>
           <div class="chip-list">
             <button type="button" class="chip-btn" data-ai-prompt="How should I choose good paddy seeds for Rewa region?">Seed Selection</button>
             <button type="button" class="chip-btn" data-ai-prompt="गेहूँ की फसल में सिंचाई की मुख्य अवस्थाएं बताएं।">गेहूँ सिंचाई</button>
@@ -169,6 +171,7 @@
             </div>
           </div>
           <form id="aiChatForm" class="chat-composer">
+            <label for="aiChatInput" class="sr-only">Type your farming question in Hindi or English</label>
             <input id="aiChatInput" class="form-control" type="text" required placeholder="Type your farming question in Hindi or English..." />
             <button type="submit" class="btn btn-primary">Send</button>
           </form>

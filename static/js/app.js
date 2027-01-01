@@ -143,22 +143,33 @@
       return map[avail] || map.enquiry_only;
     },
 
+    optImg(src, thumb = false) {
+      if (!src) return "/static/images/cat-seeds.webp";
+      if (src.startsWith("/static/images/") && src.endsWith(".jpg")) {
+        const base = src.slice(0, -4);
+        if (thumb && base.includes("/cat-")) return `${base}-thumb.webp`;
+        return `${base}.webp`;
+      }
+      return src;
+    },
+
     renderProductCard(p) {
       const hi = window.getLang() === "hi";
       const name = hi ? (p.name_hi || p.name_en) : p.name_en;
       const wished = this.getWishlist().includes(p.id);
       const waText = `Namaste KRANTI BEEJ, I would like to enquire about: ${p.name_en} (${p.unit || ""}). Please share current availability and price.`;
       const safeJson = encodeURIComponent(JSON.stringify(p));
+      const imgUrl = this.optImg(p.image, false);
       return `
         <article class="product-card">
           <div class="product-media">
             <a href="/product/${encodeURIComponent(p.slug)}">
-              <img src="${p.image}" alt="${name}" loading="lazy" />
+              <img src="${imgUrl}" alt="${name}" width="600" height="600" loading="lazy" decoding="async" />
             </a>
             <div class="product-badges">
               ${p.discount_percent > 0 ? `<span class="p-badge p-badge-disc">${p.discount_percent}% OFF</span>` : ""}
             </div>
-            <button class="wishlist-fab ${wished ? "active" : ""}" title="${window.t("wishlist")}" data-wish-id="${p.id}">♥</button>
+            <button class="wishlist-fab ${wished ? "active" : ""}" title="${window.t("wishlist")}" aria-label="${wished ? "Remove" : "Save"} ${name} in wishlist" aria-pressed="${wished ? "true" : "false"}" data-wish-id="${p.id}">♥</button>
           </div>
           <div class="product-body">
             <div class="product-brand">${p.brand || "KRANTI BEEJ"}</div>
@@ -170,7 +181,7 @@
             </div>
             <div class="product-card-actions">
               <button class="btn btn-primary btn-sm" data-add-cart="${safeJson}">${window.t("add_to_cart")}</button>
-              <a class="btn btn-whatsapp btn-sm" href="${this.whatsappUrl(waText)}" target="_blank" rel="noopener" title="${window.t("whatsapp_enquiry")}">WA</a>
+              <a class="btn btn-whatsapp btn-sm" href="${this.whatsappUrl(waText)}" target="_blank" rel="noopener" aria-label="Enquire about ${name} on WhatsApp" title="${window.t("whatsapp_enquiry")}">WA</a>
             </div>
           </div>
         </article>
@@ -194,7 +205,7 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    window.applyLanguage(window.getLang());
+    window.applyLanguage(window.getLang(), true);
     window.KB.updateBadges();
 
     // Language buttons
