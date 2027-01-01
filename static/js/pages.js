@@ -572,6 +572,7 @@
     const regForm = document.getElementById("registerForm");
     const forgotForm = document.getElementById("forgotPasswordForm");
     const openForgot = document.getElementById("openForgotLink");
+    const openForgotReg = document.getElementById("openForgotLinkReg");
     const backLogin = document.getElementById("backToLoginLink");
     const fb = document.getElementById("authFeedback");
     if (!loginForm) return;
@@ -626,7 +627,7 @@
         }, 1000);
       }
 
-      openForgot.onclick = (ev) => {
+      const showForgotForm = (ev) => {
         ev.preventDefault();
         loginForm.style.display = "none";
         regForm.style.display = "none";
@@ -634,6 +635,9 @@
         resetForgotSteps();
         fb.innerHTML = "";
       };
+
+      openForgot.onclick = showForgotForm;
+      if (openForgotReg) openForgotReg.onclick = showForgotForm;
 
       forgotForm.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
         btn.onclick = () => {
