@@ -99,9 +99,9 @@ async def download_website_qr_svg(request: Request):
 # ---------------------------------------------------------------------------
 # SEO Endpoints: Google Search Console verification, robots.txt & sitemap.xml
 # ---------------------------------------------------------------------------
-@app.get("/google280851e0241de873.html", response_class=HTMLResponse)
+@app.get("/googleb1bf2680b7ad73f6.html", response_class=HTMLResponse)
 async def google_site_verification_file():
-    return HTMLResponse(content="google-site-verification: google280851e0241de873.html")
+    return HTMLResponse(content="google-site-verification: googleb1bf2680b7ad73f6.html")
 
 
 def _resolve_public_base_url(request: Request) -> str:
