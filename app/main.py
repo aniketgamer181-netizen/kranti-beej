@@ -1,6 +1,8 @@
 """KRANTI BEEJ — FastAPI Main Application, Page Routes, and SEO Endpoints."""
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from xml.sax.saxutils import escape as xml_escape
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -102,46 +104,94 @@ async def google_site_verification_file():
     return HTMLResponse(content="google-site-verification: google280851e0241de873.html")
 
 
+def _resolve_public_base_url(request: Request) -> str:
+    """Resolve canonical production base URL (never localhost when served behind Render/reverse proxy)."""
+    site = (settings.SITE_URL or "").strip().rstrip("/")
+    if site and "127.0.0.1" not in site and "localhost" not in site:
+        return site
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    if host:
+        return f"{proto}://{host}".rstrip("/")
+    return str(request.base_url).rstrip("/")
+
+
 @app.get("/robots.txt", response_class=PlainTextResponse)
-async def robots_txt():
-    base = settings.SITE_URL.rstrip("/")
+async def robots_txt(request: Request):
+    base = _resolve_public_base_url(request)
     return (
         "User-agent: *\n"
         "Allow: /\n"
         "Disallow: /admin\n"
-        "Disallow: /api/admin/\n"
+        "Disallow: /login\n"
+        "Disallow: /account\n"
+        "Disallow: /cart\n"
+        "Disallow: /checkout\n"
+        "Disallow: /api/\n"
         f"Sitemap: {base}/sitemap.xml\n"
     )
 
 
 @app.get("/sitemap.xml")
-async def sitemap_xml():
-    base = settings.SITE_URL.rstrip("/")
-    static_paths = [
-        "/",
-        "/shop",
-        "/categories",
-        "/crop-solutions",
-        "/ai-assistant",
-        "/about",
-        "/contact",
-        "/track-order",
-        "/privacy-policy",
-        "/terms",
-        "/return-refund-policy",
+async def sitemap_xml(request: Request):
+    base = _resolve_public_base_url(request)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    static_pages = [
+        ("/", "daily", "1.0"),
+        ("/shop", "daily", "0.9"),
+        ("/categories", "weekly", "0.8"),
+        ("/crop-solutions", "weekly", "0.8"),
+        ("/ai-assistant", "weekly", "0.8"),
+        ("/about", "monthly", "0.7"),
+        ("/contact", "monthly", "0.7"),
+        ("/track-order", "monthly", "0.5"),
+        ("/privacy-policy", "yearly", "0.3"),
+        ("/terms", "yearly", "0.3"),
+        ("/return-refund-policy", "yearly", "0.3"),
     ]
-    products = await db_manager.db["products"].find({"is_active": True}).to_list(500)
-    urls = [f"<url><loc>{base}{p}</loc><changefreq>weekly</changefreq></url>" for p in static_paths]
+    urls = []
+    for path, freq, prio in static_pages:
+        loc = xml_escape(f"{base}{path}")
+        urls.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{today}</lastmod>\n"
+            f"    <changefreq>{freq}</changefreq>\n"
+            f"    <priority>{prio}</priority>\n"
+            f"  </url>"
+        )
+
+    products = await db_manager.db["products"].find(
+        {"is_active": True, "is_demo": {"$ne": True}}
+    ).to_list(500)
     for prod in products:
-        slug = prod.get("slug", prod["_id"])
-        urls.append(f"<url><loc>{base}/product/{slug}</loc><changefreq>daily</changefreq></url>")
+        slug = prod.get("slug") or prod["_id"]
+        raw_dt = prod.get("updated_at") or prod.get("created_at") or ""
+        lastmod = raw_dt[:10] if len(raw_dt) >= 10 else today
+        loc = xml_escape(f"{base}/product/{slug}")
+        urls.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{lastmod}</lastmod>\n"
+            f"    <changefreq>daily</changefreq>\n"
+            f"    <priority>0.8</priority>\n"
+            f"  </url>"
+        )
+
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "\n".join(urls)
-        + "\n</urlset>"
+        + "\n</urlset>\n"
     )
-    return Response(content=xml, media_type="application/xml")
+    return Response(
+        content=xml.encode("utf-8"),
+        media_type="application/xml; charset=utf-8",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
