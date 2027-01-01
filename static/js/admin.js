@@ -282,8 +282,11 @@
                       </span>
                     </td>
                     <td>
-                      <button class="btn btn-outline btn-sm" data-edit-prod="${esc(item.id)}">Edit</button>
-                      <button class="btn btn-danger btn-sm" data-del-prod="${esc(item.id)}">Delete</button>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <button class="btn btn-gold btn-sm" data-qr-prod="${esc(item.id)}">QR Code</button>
+                        <button class="btn btn-outline btn-sm" data-edit-prod="${esc(item.id)}">Edit</button>
+                        <button class="btn btn-danger btn-sm" data-del-prod="${esc(item.id)}">Delete</button>
+                      </div>
                     </td>
                   </tr>`
                 )
@@ -388,6 +391,9 @@
       };
     });
 
+    document.querySelectorAll("[data-qr-prod]").forEach((btn) => {
+      btn.onclick = () => openProductQrModal(btn.dataset.qrProd);
+    });
     document.querySelectorAll("[data-edit-prod]").forEach((btn) => {
       btn.onclick = () => renderProducts(products.find((x) => x.id === btn.dataset.editProd));
     });
@@ -399,6 +405,112 @@
         renderProducts(null);
       };
     });
+  }
+
+  /* ---------------- PRODUCT QR CODE MODAL (PREVIEW, DOWNLOAD & PRINT) ---------------- */
+  async function openProductQrModal(productId) {
+    try {
+      const qr = await api(`/api/admin/products/${encodeURIComponent(productId)}/qr`);
+      const existing = document.getElementById("kbQrModal");
+      if (existing) existing.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "kbQrModal";
+      backdrop.className = "qr-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="qr-modal-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:#143325;font-size:1.05rem;">Unique Product QR Code</strong>
+            <button type="button" id="closeQrModal" class="btn btn-outline btn-sm">✕</button>
+          </div>
+          <div style="font-weight:700;color:#1a211d;margin-top:4px;">${esc(qr.name_en)}</div>
+          <div style="font-size:0.8rem;color:#5f6c64;">${esc(qr.brand)} • ${esc(qr.unit)}</div>
+          <div class="qr-svg-box" id="qrSvgHost">${qr.svg}</div>
+          <div style="font-size:0.75rem;color:#5f6c64;word-break:break-all;background:#faf7f0;padding:8px 10px;border-radius:8px;margin-bottom:14px;">
+            ${esc(qr.qr_url)}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="dlQrPngBtn" class="btn btn-primary btn-sm" style="justify-content:center;">⬇ Download PNG</button>
+            <button type="button" id="dlQrSvgBtn" class="btn btn-outline btn-sm" style="justify-content:center;">⬇ Download SVG</button>
+            <button type="button" id="dlQrPdfBtn" class="btn btn-gold btn-sm" style="justify-content:center;">📄 Printable PDF</button>
+            <button type="button" id="printQrBtn" class="btn btn-outline btn-sm" style="justify-content:center;">🖨️ Print Label</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      document.getElementById("closeQrModal").onclick = () => backdrop.remove();
+      backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+
+      // Download PNG (renders vector SVG to crisp 600x600 PNG)
+      document.getElementById("dlQrPngBtn").onclick = () => {
+        const svgBlob = new Blob([qr.svg], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 600;
+          canvas.height = 600;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, 600, 600);
+          ctx.drawImage(img, 0, 0, 600, 600);
+          URL.revokeObjectURL(url);
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = `KRANTI-BEEJ-QR-${qr.slug}.png`;
+          a.click();
+        };
+        img.src = url;
+      };
+
+      // Download SVG
+      document.getElementById("dlQrSvgBtn").onclick = async () => {
+        const resp = await fetch(`/api/admin/products/${encodeURIComponent(productId)}/qr.svg`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+        });
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `KRANTI-BEEJ-QR-${qr.slug}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      // Download Printable PDF Label
+      document.getElementById("dlQrPdfBtn").onclick = async () => {
+        const resp = await fetch(`/api/admin/products/${encodeURIComponent(productId)}/qr.pdf`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+        });
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `KRANTI-BEEJ-QR-${qr.slug}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      // Direct Browser Print Label
+      document.getElementById("printQrBtn").onclick = () => {
+        const w = window.open("", "_blank", "width=460,height=600");
+        w.document.write(`<!DOCTYPE html><html><head><title>Print QR - ${esc(qr.name_en)}</title>
+          <style>body{font-family:Arial,sans-serif;text-align:center;padding:24px;color:#143325;}
+          .box{border:2px solid #143325;border-radius:14px;padding:18px;max-width:320px;margin:0 auto;}
+          svg{width:220px;height:220px;margin:10px auto;display:block;}
+          h2{margin:0 0 2px;font-size:18px;} p{margin:4px 0;font-size:12px;color:#444;}</style></head>
+          <body><div class="box"><h2>KRANTI BEEJ • क्रान्ति बीज</h2>
+          <p>Kranti E Fasal Krishi Seva Kendra, Rewa</p>${qr.svg}
+          <p><strong>${esc(qr.name_en)}</strong></p>
+          <p>${esc(qr.brand)} • ${esc(qr.unit)}</p>
+          <p>Scan to view product details &amp; order • 9009397520</p></div>
+          <script>window.onload=function(){window.print();};</script></body></html>`);
+        w.document.close();
+      };
+    } catch (err) {
+      notify(err.message, true);
+    }
   }
 
   /* ---------------- TAB: ORDERS MANAGEMENT ---------------- */

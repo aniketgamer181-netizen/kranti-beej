@@ -1,7 +1,7 @@
 """Protected Admin Dashboard API routes (RBAC: admin only)."""
 import uuid
 from typing import Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
 
 from app.config import settings
 from app.database import db_manager, slugify, utc_now_iso
@@ -22,6 +22,7 @@ from app.models import (
 from app.security import require_admin, save_validated_image
 from app.services.backup import BACKUP_DIR, create_backup, list_backups, restore_backup
 from app.services.invoice import CONFIRMED_STATUSES, generate_order_invoice_pdf
+from app.services.qr_code import build_product_qr_url, generate_qr_label_pdf, generate_qr_svg
 from app.services.whatsapp import notify_customer_order_confirmed
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -228,6 +229,57 @@ async def admin_delete_product(product_id: str):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found.")
     return {"deleted": True, "id": product_id}
+
+
+# --- Unique Product QR Code Generation (SVG + Printable PDF Label) ---
+@router.get("/products/{product_id}/qr")
+async def admin_get_product_qr(product_id: str, request: Request):
+    prod = await db_manager.db["products"].find_one({"_id": product_id})
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found.")
+    qr_url = build_product_qr_url(prod["_id"], str(request.base_url))
+    svg = generate_qr_svg(qr_url, size=260)
+    return {
+        "product_id": prod["_id"],
+        "slug": prod.get("slug", prod["_id"]),
+        "name_en": prod.get("name_en", ""),
+        "name_hi": prod.get("name_hi", ""),
+        "brand": prod.get("brand", ""),
+        "unit": prod.get("unit", ""),
+        "qr_url": qr_url,
+        "svg": svg,
+    }
+
+
+@router.get("/products/{product_id}/qr.svg")
+async def admin_download_product_qr_svg(product_id: str, request: Request):
+    prod = await db_manager.db["products"].find_one({"_id": product_id})
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found.")
+    qr_url = build_product_qr_url(prod["_id"], str(request.base_url))
+    svg = generate_qr_svg(qr_url, size=360)
+    fname = f"KRANTI-BEEJ-QR-{prod.get('slug', product_id)}.svg"
+    return Response(
+        content=svg.encode("utf-8"),
+        media_type="image/svg+xml",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@router.get("/products/{product_id}/qr.pdf")
+async def admin_download_product_qr_pdf(product_id: str, request: Request):
+    prod = await db_manager.db["products"].find_one({"_id": product_id})
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found.")
+    shop = await db_manager.db["shop_info"].find_one({"_id": "primary"}) or {}
+    qr_url = build_product_qr_url(prod["_id"], str(request.base_url))
+    pdf_bytes = generate_qr_label_pdf(prod, qr_url, shop)
+    fname = f"KRANTI-BEEJ-QR-{prod.get('slug', product_id)}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
 
 
 # --- Categories CRUD ---
