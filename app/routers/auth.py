@@ -1,7 +1,10 @@
 """Authentication & account routes (customer & admin) with login rate limiting and password reset."""
+import hashlib
+import secrets
 import time
 import uuid
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.config import settings
@@ -9,11 +12,15 @@ from app.database import db_manager, utc_now_iso
 from app.models import (
     AdminResetPasswordRequest,
     ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     ProfileUpdateRequest,
     RegisterRequest,
+    ResetPasswordConfirmRequest,
 )
 from app.security import create_access_token, get_current_user, hash_password, verify_password
+from app.services.email_service import is_email_configured, send_password_reset_email
+from app.services.qr_code import build_website_qr_url
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -154,6 +161,141 @@ async def admin_reset_password(payload: AdminResetPasswordRequest, request: Requ
     )
     _clear_failures(key)
     return {"message": "Admin password updated successfully. You may now sign in with your new password."}
+
+
+# Sliding-window forgot-password rate limiter (max 5 requests per 15 minutes per IP/email)
+_FORGOT_REQUESTS = defaultdict(list)
+FORGOT_LIMIT_MAX = 5
+RESET_TOKEN_EXPIRE_MINUTES = 15
+
+
+def _check_forgot_rate_limit(key: str):
+    now = time.time()
+    recent = [t for t in _FORGOT_REQUESTS[key] if now - t < RATE_LIMIT_WINDOW_SEC]
+    _FORGOT_REQUESTS[key] = recent
+    if len(recent) >= FORGOT_LIMIT_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password reset requests. Please wait 15 minutes before trying again.",
+        )
+    _FORGOT_REQUESTS[key].append(now)
+
+
+def _hash_reset_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+@router.post("/forgot-password")
+async def forgot_password(payload: ForgotPasswordRequest, request: Request):
+    """Issue a single-use 15-minute password reset link via SMTP.
+    Prevents email enumeration and never exposes tokens in responses.
+    """
+    email = payload.email.lower().strip()
+    ip = request.client.host if request.client else "unknown"
+    _check_forgot_rate_limit(f"fp:{ip}:{email}")
+    _check_forgot_rate_limit(f"fp_ip:{ip}")
+
+    if not is_email_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Password reset email service is not configured on the server yet. "
+                "Please contact the store administrator (9009397520)."
+            ),
+        )
+
+    generic_msg = (
+        "If an account is registered with this email address, a password reset link "
+        "(valid for 15 minutes) has been sent. Please check your inbox and spam folder."
+    )
+
+    user = await db_manager.db["users"].find_one({"email": email})
+    if not user:
+        # Prevent email enumeration: return the exact same response
+        return {"message": generic_msg}
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = _hash_reset_token(raw_token)
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=RESET_TOKEN_EXPIRE_MINUTES)
+
+    tokens_col = db_manager.db["password_reset_tokens"]
+    # Invalidate any prior unused tokens for this user
+    prev = await tokens_col.find({"user_id": user["_id"], "used": False}).to_list(20)
+    for old in prev:
+        await tokens_col.update_one(
+            {"_id": old["_id"]},
+            {"$set": {"used": True, "used_at": now.isoformat()}},
+        )
+
+    await tokens_col.insert_one(
+        {
+            "_id": uuid.uuid4().hex,
+            "user_id": user["_id"],
+            "email": email,
+            "token_hash": token_hash,
+            "used": False,
+            "used_at": None,
+            "created_at": now.isoformat(),
+            "expires_at": expires_at.isoformat(),
+        }
+    )
+
+    base = build_website_qr_url(str(request.base_url))
+    reset_url = f"{base}/reset-password?token={raw_token}"
+    try:
+        await send_password_reset_email(
+            to_email=email,
+            customer_name=user.get("name", ""),
+            reset_url=reset_url,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to send password reset email right now. Please contact store support (9009397520).",
+        ) from exc
+
+    return {"message": generic_msg}
+
+
+@router.post("/reset-password")
+async def reset_password_confirm(payload: ResetPasswordConfirmRequest, request: Request):
+    """Validate single-use 15-minute token, update password with bcrypt, and invalidate token."""
+    ip = request.client.host if request.client else "unknown"
+    _check_forgot_rate_limit(f"rp:{ip}")
+
+    token_hash = _hash_reset_token(payload.token.strip())
+    tokens_col = db_manager.db["password_reset_tokens"]
+    rec = await tokens_col.find_one({"token_hash": token_hash})
+
+    if not rec:
+        raise HTTPException(status_code=400, detail="Invalid or expired password reset link.")
+    if rec.get("used"):
+        raise HTTPException(status_code=400, detail="This password reset link has already been used. Please request a new one.")
+
+    now = datetime.now(timezone.utc)
+    try:
+        exp = datetime.fromisoformat(str(rec["expires_at"]).replace("Z", "+00:00"))
+    except Exception:
+        exp = now - timedelta(seconds=1)
+    if now > exp:
+        await tokens_col.update_one({"_id": rec["_id"]}, {"$set": {"used": True, "used_at": now.isoformat()}})
+        raise HTTPException(status_code=400, detail="This password reset link has expired (15-minute limit). Please request a new one.")
+
+    users_col = db_manager.db["users"]
+    user = await users_col.find_one({"_id": rec["user_id"]})
+    if not user:
+        raise HTTPException(status_code=400, detail="Account associated with this reset link was not found.")
+
+    await users_col.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"password_hash": hash_password(payload.new_password), "updated_at": now.isoformat()}},
+    )
+    await tokens_col.update_one(
+        {"_id": rec["_id"]},
+        {"$set": {"used": True, "used_at": now.isoformat()}},
+    )
+    return {"message": "Your password has been reset successfully. You can now sign in with your new password."}
 
 
 @router.post("/change-password")

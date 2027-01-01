@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- BreadcrumbList Schema.org JSON-LD -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/"},
+    {"@type": "ListItem", "position": 2, "name": "Crop Solutions", "item": "{{ site_url }}/crop-solutions"},
+    {"@type": "ListItem", "position": 3, "name": "{{ crop.title_en }}", "item": "{{ site_url }}/crops/{{ crop.slug }}"}
+  ]
+}
+</script>
+
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="Breadcrumb" style="font-size:0.82rem;margin-bottom:10px;color:#f6dca2;">
+      <a href="/" style="color:#f6dca2;">Home</a> /
+      <a href="/crop-solutions" style="color:#f6dca2;">Crop Solutions</a> /
+      <span>{{ crop.title_en }} ({{ crop.title_hi }})</span>
+    </nav>
+    <span class="eyebrow" style="color:#f6dca2;">{{ crop.season_label }}</span>
+    <h1>{{ crop.h1 }}</h1>
+    <p>{{ crop.hero_desc }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="notice-box notice-info">
+      <strong>कृषि मार्गदर्शन सूचना (Agronomic Guidance):</strong> यह जानकारी रीवा एवं मध्य प्रदेश के किसानों के सामान्य मार्गदर्शन के लिए है। उर्वरक की मात्रा मृदा परीक्षण (Soil Health Card) के अनुसार और किसी भी कृषि दवा का उपयोग हमेशा आधिकारिक उत्पाद लेबल व कृषि विशेषज्ञ / केवीके रीवा की सलाह के अनुसार करें।
+    </div>
+
+    <div class="offers-grid grid-crops-2" style="margin-bottom:28px;">
+      <article class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;">{{ crop.sec1_title }}</h2>
+        <p style="color:var(--ink-700);font-size:0.93rem;">{{ crop.sec1_body_hi }}</p>
+        <p style="color:var(--ink-500);font-size:0.88rem;">{{ crop.sec1_body_en }}</p>
+      </article>
+
+      <article class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;">{{ crop.sec2_title }}</h2>
+        <ul style="font-size:0.9rem;color:var(--ink-700);padding-left:18px;margin:0;">
+          {% for pt in crop.sec2_points %}
+          <li style="margin-bottom:8px;">{{ pt }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;">{{ crop.sec3_title }}</h2>
+        <ul style="font-size:0.9rem;color:var(--ink-700);padding-left:18px;margin:0;">
+          {% for pt in crop.sec3_points %}
+          <li style="margin-bottom:8px;">{{ pt }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2 style="font-family:var(--font-serif);margin-top:0;">{{ crop.sec4_title }}</h2>
+        <ul style="font-size:0.9rem;color:var(--ink-700);padding-left:18px;margin:0;">
+          {% for pt in crop.sec4_points %}
+          <li style="margin-bottom:8px;">{{ pt }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </div>
+
+    <!-- Store Support & Internal Links -->
+    <div class="card" style="background:var(--bg-cream-alt);">
+      <h2 style="font-family:var(--font-serif);margin-top:0;">क्रान्ति बीज – कृषि सेवा केन्द्र, रीवा से सहायता लें</h2>
+      <p style="color:var(--ink-700);font-size:0.92rem;margin:0 0 12px;">
+        <strong>KRANTI BEEJ (क्रान्ति ई-फसल कृषि सेवा केंद्र)</strong>, प्रोपराइटर <strong>सचिन सिंह</strong> — बीड़ा सेमरिया रोड, जे.जे. कॉन्वेंट स्कूल के बगल में, जिला रीवा, मध्य प्रदेश। वर्तमान बीज, खाद और कृषि सामग्री की उपलब्धता के लिए कॉल या व्हाट्सएप करें: <a href="tel:9009397520" style="font-weight:700;color:var(--forest-900);">9009397520</a>।
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+        <a href="/shop?category={{ crop.shop_category }}" class="btn btn-primary btn-sm">{{ crop.shop_cta }}</a>
+        <a href="/ai-assistant" class="btn btn-gold btn-sm">एआई कृषि सहायक से पूछें</a>
+        <a href="https://wa.me/919009397520?text=Namaste%20KRANTI%20BEEJ%2C%20I%20need%20guidance%20and%20seed%20availability%20for%20{{ crop.title_en }}." target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 WhatsApp: 9009397520</a>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border-mid);margin:20px 0;" />
+      <h3 style="font-size:0.95rem;margin:0 0 10px;color:var(--forest-950);">अन्य प्रमुख फसल मार्गदर्शन (Explore Other Crop Guides)</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.88rem;">
+        <a href="/crops/wheat">गेहूँ की खेती (Wheat)</a>
+        <a href="/crops/paddy">धान की खेती (Paddy)</a>
+        <a href="/crops/gram">चना की खेती (Gram)</a>
+        <a href="/crops/mustard">सरसों की खेती (Mustard)</a>
+        <a href="/contact">दुकान का पता व मैप (Contact)</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

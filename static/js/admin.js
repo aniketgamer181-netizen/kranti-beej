@@ -57,6 +57,14 @@
       </div>
 
       ${
+        data.email_configured === false
+          ? `<div class="alert-banner" style="background:#fbeae8;border-color:#e5b3ae;color:#84251e;">
+              <strong>⚠️ Password Reset Email Service Not Configured:</strong> Set <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, and <code>SMTP_PASSWORD</code> in your server environment variables (.env / Render Environment) to enable customer password reset emails.
+            </div>`
+          : ""
+      }
+
+      ${
         (data.low_stock_alerts || []).length
           ? `<div class="alert-banner">
               <strong>⚠️ Automatic Low-Stock &amp; Out-of-Stock Alerts (${data.low_stock_alerts.length})</strong>

@@ -246,6 +246,29 @@ class AdminResetPasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=128)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordConfirmRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: str = Field(..., min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_password_strength_and_match(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("New password and confirm password do not match.")
+        has_upper = any(c.isupper() for c in self.new_password)
+        has_lower = any(c.islower() for c in self.new_password)
+        has_digit = any(c.isdigit() for c in self.new_password)
+        if not (has_upper and has_lower and has_digit):
+            raise ValueError(
+                "Password must be at least 8 characters and include uppercase, lowercase, and a number."
+            )
+        return self
+
+
 # --- AI Assistant ---
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]

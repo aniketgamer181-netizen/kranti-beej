@@ -1,11 +1,12 @@
 """KRANTI BEEJ — FastAPI Main Application, Page Routes, and SEO Endpoints."""
 import asyncio
 import hashlib
+import json
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape as xml_escape
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -173,6 +174,7 @@ async def robots_txt(request: Request):
         "Allow: /\n"
         "Disallow: /admin\n"
         "Disallow: /login\n"
+        "Disallow: /reset-password\n"
         "Disallow: /account\n"
         "Disallow: /cart\n"
         "Disallow: /checkout\n"
@@ -190,6 +192,10 @@ async def sitemap_xml(request: Request):
         ("/shop", "daily", "0.9"),
         ("/categories", "weekly", "0.8"),
         ("/crop-solutions", "weekly", "0.8"),
+        ("/crops/wheat", "weekly", "0.8"),
+        ("/crops/paddy", "weekly", "0.8"),
+        ("/crops/gram", "weekly", "0.8"),
+        ("/crops/mustard", "weekly", "0.8"),
         ("/ai-assistant", "weekly", "0.8"),
         ("/about", "monthly", "0.7"),
         ("/contact", "monthly", "0.7"),
@@ -251,8 +257,8 @@ async def page_home(request: Request):
     ctx = await _base_ctx(
         request,
         "home",
-        "KRANTI BEEJ (क्रान्ति बीज) | Kranti E Fasal Krishi Seva Kendra, Rewa",
-        "Trusted agriculture store in Rewa, Madhya Pradesh for seeds, paddy, wheat, fertilizers, crop protection, organic inputs, agricultural equipment, and AI farming guidance.",
+        "KRANTI BEEJ – Kranti E Fasal Krishi Seva Kendra in Rewa, Madhya Pradesh",
+        "KRANTI BEEJ (क्रान्ति बीज) – Kranti E Fasal Krishi Seva Kendra, Beeda Semaria Road, Next to J.J. Convent School, District Rewa, Madhya Pradesh. बीज की दुकान रीवा, गेहूँ व धान के बीज, खाद और उर्वरक, कृषि दवा और एआई कृषि सहायता। कॉल: 9009397520।",
     )
     return templates.TemplateResponse(request=request, name="index.html", context=ctx)
 
@@ -270,11 +276,46 @@ async def page_shop(request: Request):
 
 @app.get("/product/{slug}", response_class=HTMLResponse)
 async def page_product_detail(request: Request, slug: str):
-    prod = await db_manager.db["products"].find_one({"$or": [{"slug": slug}, {"_id": slug}]})
-    title = f"{prod['name_en']} | KRANTI BEEJ" if prod else "Product Details | KRANTI BEEJ"
-    desc = (prod.get("description_en", "")[:155] if prod else "View agricultural product specifications and order request options at KRANTI BEEJ.")
+    prod = await db_manager.db["products"].find_one(
+        {"$or": [{"slug": slug}, {"_id": slug}], "is_active": True, "is_demo": {"$ne": True}}
+    )
+    title = f"{prod['name_en']} | KRANTI BEEJ Rewa" if prod else "Product Details | KRANTI BEEJ Rewa"
+    desc = (
+        prod.get("description_en", "")[:155]
+        if prod and prod.get("description_en")
+        else "View verified agricultural product specifications, availability, and WhatsApp order options at KRANTI BEEJ, District Rewa, Madhya Pradesh."
+    )
     ctx = await _base_ctx(request, "product", title, desc)
     ctx["product_slug"] = slug
+    if prod:
+        base = _resolve_public_base_url(request)
+        price = float(prod.get("price", 0))
+        dprice = prod.get("discount_price")
+        final_p = float(dprice) if (dprice is not None and float(dprice) > 0 and float(dprice) < price) else price
+        avail_map = {
+            "in_stock": "https://schema.org/InStock",
+            "limited": "https://schema.org/LimitedAvailability",
+            "out_of_stock": "https://schema.org/OutOfStock",
+        }
+        schema_obj = {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": prod.get("name_en", ""),
+            "brand": {"@type": "Brand", "name": prod.get("brand", "KRANTI BEEJ")},
+            "description": prod.get("description_en", ""),
+            "image": f"{base}{prod.get('image', '/static/images/cat-seeds.webp')}",
+            "offers": {
+                "@type": "Offer",
+                "priceCurrency": "INR",
+                "price": round(final_p, 2),
+                "availability": avail_map.get(prod.get("availability", ""), "https://schema.org/InStock"),
+                "url": f"{base}/product/{prod.get('slug', prod['_id'])}",
+                "seller": {"@type": "Organization", "name": "KRANTI BEEJ - Kranti E Fasal Krishi Seva Kendra"},
+            },
+        }
+        ctx["product_schema_json"] = json.dumps(schema_obj, ensure_ascii=False)
+    else:
+        ctx["product_schema_json"] = ""
     return templates.TemplateResponse(request=request, name="product_detail.html", context=ctx)
 
 
@@ -342,6 +383,169 @@ async def page_login(request: Request):
         "Sign in or create a farmer account at KRANTI BEEJ to track orders and save wishlist products.",
     )
     return templates.TemplateResponse(request=request, name="login.html", context=ctx)
+
+
+@app.get("/reset-password", response_class=HTMLResponse)
+async def page_reset_password(request: Request):
+    ctx = await _base_ctx(
+        request,
+        "reset_password",
+        "Reset Password | KRANTI BEEJ",
+        "Set a new password for your KRANTI BEEJ account using your secure time-limited reset link.",
+    )
+    return templates.TemplateResponse(request=request, name="reset_password.html", context=ctx)
+
+
+CROP_GUIDES = {
+    "wheat": {
+        "slug": "wheat",
+        "title_en": "Wheat Cultivation & Seeds",
+        "title_hi": "गेहूँ की खेती",
+        "season_label": "RABI CROP GUIDE • रबी फसल मार्गदर्शन",
+        "meta_title": "गेहूँ के बीज रीवा व गेहूँ की खेती मार्गदर्शन | KRANTI BEEJ Rewa",
+        "meta_desc": "रीवा और मध्य प्रदेश में गेहूँ की खेती, प्रमाणित गेहूँ के बीज, सिंचाई की क्रांतिक अवस्थाएं और संतुलित खाद प्रबंधन की जानकारी — क्रान्ति बीज – कृषि सेवा केन्द्र, रीवा।",
+        "h1": "गेहूँ की खेती और बीज मार्गदर्शन (Wheat Seeds & Care in Rewa)",
+        "hero_desc": "रीवा एवं विंध्य क्षेत्र में समय पर बुवाई, प्रमाणित गेहूँ के बीज चयन, सिंचाई प्रबंधन और संतुलित पोषण के लिए व्यावहारिक मार्गदर्शन।",
+        "sec1_title": "1. रीवा में गेहूँ की बुवाई और बीज चयन",
+        "sec1_body_hi": "मध्य प्रदेश और रीवा जिले में गेहूँ की समय से बुवाई के लिए नवंबर का महीना सबसे उपयुक्त माना जाता है। हमेशा सीलबंद, प्रमाणित और अपनी सिंचाई सुविधा (सिंचित या अर्ध-सिंचित) के अनुसार उपयुक्त किस्म चुनें।",
+        "sec1_body_en": "In District Rewa and Madhya Pradesh, timely wheat sowing is typically carried out in November. Choose certified seeds matched to your irrigation availability and soil type.",
+        "sec2_title": "2. गेहूँ में सिंचाई की प्रमुख अवस्थाएं",
+        "sec2_points": [
+            "पहली सिंचाई (ताज मूल / CRI अवस्था): बुवाई के 20 से 25 दिन बाद — सबसे महत्वपूर्ण सिंचाई।",
+            "दूसरी सिंचाई (कल्ले फूटने की अवस्था): बुवाई के 40 से 45 दिन बाद।",
+            "तीसरी एवं चौथी सिंचाई: 60–65 दिन (गाँठ बनने) और 80–85 दिन (फूल/बाली निकलने की अवस्था)।",
+            "पाँचवीं सिंचाई: 100–105 दिन (दाना भरने/दूधिया अवस्था) में हल्की सिंचाई।",
+        ],
+        "sec3_title": "3. संतुलित खाद और मृदा पोषण",
+        "sec3_points": [
+            "उर्वरक की सटीक मात्रा हमेशा मृदा परीक्षण (Soil Health Card) के आधार पर तय करें।",
+            "फॉस्फोरस व पोटाश प्रायः बुवाई के समय और नाइट्रोजन (यूरिया) को पहली व दूसरी सिंचाई पर विभाजित कर दिया जाता है।",
+            "मिट्टी की उर्वरा शक्ति के लिए गोबर खाद या वर्मीकम्पोस्ट का संतुलित उपयोग लाभकारी है।",
+        ],
+        "sec4_title": "4. खरपतवार व सुरक्षित फसल देखभाल",
+        "sec4_points": [
+            "शुरुआती 30–40 दिनों में खेत को खरपतवार से मुक्त रखना जड़ों और कल्लों के विकास के लिए आवश्यक है।",
+            "पीले रतुआ या पत्ती धब्बे के लक्षण दिखने पर तुरंत कृषि विशेषज्ञ या केवीके रीवा से पुष्टि करवाएं।",
+            "किसी भी कृषि दवा का उपयोग केवल आधिकारिक उत्पाद लेबल और सुरक्षा उपायों के अनुसार ही करें।",
+        ],
+        "shop_category": "wheat-seeds",
+        "shop_cta": "गेहूँ के बीज देखें (Wheat Seeds)",
+    },
+    "paddy": {
+        "slug": "paddy",
+        "title_en": "Paddy Cultivation & Seeds",
+        "title_hi": "धान की खेती",
+        "season_label": "KHARIF CROP GUIDE • खरीफ फसल मार्गदर्शन",
+        "meta_title": "धान के बीज रीवा व धान की खेती मार्गदर्शन | KRANTI BEEJ Rewa",
+        "meta_desc": "रीवा में धान के बीज, नर्सरी प्रबंधन, रोपाई, जल प्रबंधन और सुरक्षित फसल देखभाल की व्यावहारिक जानकारी — क्रान्ति बीज – कृषि सेवा केन्द्र, रीवा।",
+        "h1": "धान की खेती और बीज मार्गदर्शन (Paddy Seeds & Care in Rewa)",
+        "hero_desc": "खरीफ मौसम में धान की स्वस्थ नर्सरी, प्रमाणित धान के बीज, संतुलित खाद और एकीकृत कीट प्रबंधन (IPM) की उपयोगी जानकारी।",
+        "sec1_title": "1. धान नर्सरी और बीज चयन",
+        "sec1_body_hi": "रीवा क्षेत्र में मानसून और सिंचाई की स्थिति के अनुसार कम, मध्यम या लंबी अवधि वाले प्रमाणित धान के बीज चुनें। स्वस्थ नर्सरी सामान्यतः 20 से 30 दिनों में रोपाई के लिए तैयार हो जाती है।",
+        "sec1_body_en": "Select certified paddy varieties suited to your field's water availability and duration preference. Healthy seedlings are generally ready for transplanting in 20–30 days.",
+        "sec2_title": "2. रोपाई और जल प्रबंधन",
+        "sec2_points": [
+            "खेत की अच्छी तैयारी और समतलीकरण से पानी व खाद का समान वितरण होता है।",
+            "कल्ले फूटने, गभोट (panicle initiation) और फूल आने की अवस्था में खेत में पर्याप्त नमी बनाए रखें।",
+            "भारी बारिश होने पर अतिरिक्त पानी की निकासी की व्यवस्था रखें ताकि जड़ें स्वस्थ रहें।",
+        ],
+        "sec3_title": "3. खाद और सूक्ष्म पोषक तत्व",
+        "sec3_points": [
+            "मृदा परीक्षण के आधार पर नाइट्रोजन, फॉस्फोरस और पोटाश का संतुलित प्रयोग करें।",
+            "धान में ज़िंक की कमी के लक्षण (खैरा रोग जैसे भूरे धब्बे) दिखने पर कृषि विशेषज्ञ से जांच करवाएं।",
+            "अत्यधिक नाइट्रोजन से बचें क्योंकि इससे पत्तियाँ कोमल होकर कीटों को आकर्षित कर सकती हैं।",
+        ],
+        "sec4_title": "4. रोग एवं कीट निगरानी (IPM)",
+        "sec4_points": [
+            "सप्ताह में दो बार खेत का निरीक्षण करें—तना छेदक, पत्ती लपेटक या भूरा माहू के शुरुआती लक्षण पहचानें।",
+            "मेड़ें साफ रखें और प्रकाश प्रपंच / फेरोमोन ट्रैप जैसे सुरक्षित IPM उपाय अपनाएं।",
+            "किसी भी कीटनाशक या फफूंदनाशक का उपयोग केवल लेबल निर्देशों और विशेषज्ञ सलाह के अनुसार करें।",
+        ],
+        "shop_category": "paddy-seeds",
+        "shop_cta": "धान के बीज देखें (Paddy Seeds)",
+    },
+    "gram": {
+        "slug": "gram",
+        "title_en": "Gram (Chana) Cultivation",
+        "title_hi": "चना की खेती",
+        "season_label": "RABI PULSE GUIDE • रबी दलहन मार्गदर्शन",
+        "meta_title": "चना की खेती व बीज मार्गदर्शन रीवा | KRANTI BEEJ Rewa",
+        "meta_desc": "रीवा और मध्य प्रदेश में चना की बुवाई, जल निकासी, जैविक पोषण और फली छेदक निगरानी की जानकारी — क्रान्ति बीज – कृषि सेवा केन्द्र, रीवा।",
+        "h1": "चना की खेती और फसल देखभाल (Gram / Chana Guide for Rewa)",
+        "hero_desc": "रीवा क्षेत्र की दोमट एवं भारी मिट्टी में चना की स्वस्थ बढ़वार, उकठा बचाव और सुरक्षित फली देखभाल का व्यावहारिक मार्गदर्शन।",
+        "sec1_title": "1. चना की बुवाई और मिट्टी की तैयारी",
+        "sec1_body_hi": "चना रबी की प्रमुख दलहनी फसल है जिसे अच्छी जल निकासी वाली मिट्टी की आवश्यकता होती है। समय पर बुवाई और प्रमाणित बीज चयन से पौधों का अंकुरण एकसमान होता है।",
+        "sec1_body_en": "Gram (Chana) thrives in well-drained soils during the Rabi season. Timely sowing with certified seed helps achieve uniform crop establishment.",
+        "sec2_title": "2. सिंचाई और जल निकासी",
+        "sec2_points": [
+            "चने के खेत में पानी जमा न होने दें—अधिक पानी से जड़ सड़न और उकठा रोग का खतरा बढ़ता है।",
+            "नमी कम होने पर फूल आने से पहले (बुवाई के 40–45 दिन बाद) और फली बनते समय हल्की सिंचाई उपयोगी होती है।",
+            "फूल खिलने की चरम अवस्था में भारी सिंचाई से बचें।",
+        ],
+        "sec3_title": "3. पोषण और राइजोबियम उपयोग",
+        "sec3_points": [
+            "दलहनी फसल होने के कारण चना जड़ों में नाइट्रोजन स्थिरीकरण करता है; मृदा परीक्षण के अनुसार आधार खाद दें।",
+            "कृषि विशेषज्ञ की सलाह से राइजोबियम और पीएसबी (PSB) जैविक उपचार जड़ों की सेहत में सहायक होता है।",
+            "सल्फर व जैविक खाद का संतुलित उपयोग दाने की गुणवत्ता बढ़ाता है।",
+        ],
+        "sec4_title": "4. फली छेदक और उकठा निगरानी",
+        "sec4_points": [
+            "फसल चक्र अपनाएं और खेत में पक्षी बैठने के लिए टी-आकार की खूँटियाँ (bird perches) लगाएं।",
+            "फूल व फली अवस्था में फेरोमोन ट्रैप से फली छेदक कीट की नियमित निगरानी करें।",
+            "रासायनिक उपचार केवल आर्थिक क्षति स्तर और आधिकारिक लेबल निर्देशों के अनुसार ही करें।",
+        ],
+        "shop_category": "seeds",
+        "shop_cta": "बीज श्रेणी देखें (Seeds)",
+    },
+    "mustard": {
+        "slug": "mustard",
+        "title_en": "Mustard (Sarson) Cultivation",
+        "title_hi": "सरसों की खेती",
+        "season_label": "RABI OILSEED GUIDE • रबी तिलहन मार्गदर्शन",
+        "meta_title": "सरसों की खेती, बीज व पोषण मार्गदर्शन रीवा | KRANTI BEEJ Rewa",
+        "meta_desc": "रीवा में सरसों की बुवाई का सही समय, सल्फर पोषण, सिंचाई और माहू निगरानी की जानकारी — क्रान्ति बीज – कृषि सेवा केन्द्र, रीवा।",
+        "h1": "सरसों की खेती और पोषण मार्गदर्शन (Mustard / Sarson Guide for Rewa)",
+        "hero_desc": "तिलहन फसल सरसों में संतुलित सल्फर पोषण, समय पर विरलीकरण, हल्की सिंचाई और सुरक्षित माहू प्रबंधन की उपयोगी जानकारी।",
+        "sec1_title": "1. सरसों की बुवाई और पौध दूरी",
+        "sec1_body_hi": "रीवा और मध्य प्रदेश में सरसों की बुवाई प्रायः अक्टूबर के मध्य से नवंबर के प्रथम सप्ताह तक की जाती है। घने पौधे होने पर बुवाई के 15–20 दिन बाद विरलीकरण (thinning) करने से शाखाएं अच्छी निकलती हैं।",
+        "sec1_body_en": "Mustard in Rewa is generally sown from mid-October to early November. Timely thinning 15–20 days after sowing supports strong branching and airflow.",
+        "sec2_title": "2. सिंचाई प्रबंधन",
+        "sec2_points": [
+            "पहली सिंचाई: बुवाई के 30–35 दिन बाद (शाखाएं व फूल बनने से पहले)।",
+            "दूसरी सिंचाई: बुवाई के 60–65 दिन बाद (फलियाँ व दाना भरते समय)।",
+            "सर्दियों में पाले की आशंका होने पर हल्की सिंचाई फसल को ठंड से बचाने में सहायक होती है।",
+        ],
+        "sec3_title": "3. सल्फर और संतुलित उर्वरक",
+        "sec3_points": [
+            "सरसों तिलहन फसल है, इसलिए मृदा परीक्षण के अनुसार सल्फर युक्त पोषण तेल की गुणवत्ता के लिए महत्वपूर्ण है।",
+            "संतुलित नाइट्रोजन, फॉस्फोरस और पोटाश का उपयोग मिट्टी जांच रिपोर्ट के अनुसार करें।",
+            "बुवाई पूर्व खेत में अच्छी सड़ी गोबर खाद मिलाना मिट्टी की नमी बनाए रखता है।",
+        ],
+        "sec4_title": "4. माहू (चेपा) व पाला सतर्कता",
+        "sec4_points": [
+            "कोहरे और बादल वाले मौसम में कोमल टहनियों पर माहू (Aphids) की नियमित जांच करें।",
+            "खेत में पीले चिपचिपे प्रपंच (yellow sticky traps) लगाकर कीट की शुरुआती पहचान करें।",
+            "फूल अवस्था में मधुमक्खियों की सुरक्षा हेतु दोपहर में छिड़काव न करें और केवल लेबल-निर्देशित सलाह अपनाएं।",
+        ],
+        "shop_category": "crop-nutrition",
+        "shop_cta": "फसल पोषण व बीज देखें",
+    },
+}
+
+
+@app.get("/crops/{crop_slug}", response_class=HTMLResponse)
+async def page_crop_guide(request: Request, crop_slug: str):
+    guide = CROP_GUIDES.get(crop_slug.lower().strip())
+    if not guide:
+        raise HTTPException(status_code=404, detail="Crop guide not found.")
+    ctx = await _base_ctx(
+        request,
+        "crop_solutions",
+        guide["meta_title"],
+        guide["meta_desc"],
+    )
+    ctx["crop"] = guide
+    return templates.TemplateResponse(request=request, name="crop_page.html", context=ctx)
 
 
 @app.get("/crop-solutions", response_class=HTMLResponse)

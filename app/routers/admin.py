@@ -21,6 +21,7 @@ from app.models import (
 )
 from app.security import require_admin, save_validated_image
 from app.services.backup import BACKUP_DIR, create_backup, list_backups, restore_backup
+from app.services.email_service import is_email_configured
 from app.services.invoice import CONFIRMED_STATUSES, generate_order_invoice_pdf
 from app.services.qr_code import build_product_qr_url, generate_qr_label_pdf, generate_qr_svg
 from app.services.whatsapp import notify_customer_order_confirmed
@@ -99,6 +100,7 @@ async def admin_overview():
         "recent_orders": orders[:8],
         "recent_enquiries": enquiries[:6],
         "db_mode": db_manager.mode,
+        "email_configured": is_email_configured(),
     }
 
 

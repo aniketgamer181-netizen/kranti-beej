@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     ADMIN_RECOVERY_KEY: str = ""
     BACKUP_INTERVAL_HOURS: int = 24
 
+    # Transactional Email (SMTP) for Customer Password Reset
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_USE_TLS: bool = True
+
     # Upload limits
     MAX_UPLOAD_MB: int = 5
 

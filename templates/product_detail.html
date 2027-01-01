@@ -1,10 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
+{% if product_schema_json %}
+<script type="application/ld+json">{{ product_schema_json | safe }}</script>
+{% endif %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}/"},
+    {"@type": "ListItem", "position": 2, "name": "Shop", "item": "{{ site_url }}/shop"},
+    {"@type": "ListItem", "position": 3, "name": "{{ meta_title }}", "item": "{{ site_url }}{{ request.url.path }}"}
+  ]
+}
+</script>
 <section class="section">
   <div class="container">
-    <div style="margin-bottom:20px;font-size:0.86rem;color:var(--ink-500);">
+    <nav aria-label="Breadcrumb" style="margin-bottom:20px;font-size:0.86rem;color:var(--ink-500);">
       <a href="/">Home</a> / <a href="/shop">Shop</a> / <span id="breadcrumbName">Product Details</span>
-    </div>
+    </nav>
 
     <div id="productDetailRoot" data-slug="{{ product_slug }}">
       <div class="card" style="text-align:center;padding:48px;">Loading product details...</div>
