@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.security import create_access_token, get_current_user, hash_password, verify_password
 from app.services.email_service import (
+    SMTPDeliveryError,
     is_email_configured,
     send_password_reset_email,
     send_password_reset_otp_email,
@@ -246,9 +247,10 @@ async def send_reset_otp(payload: ForgotPasswordRequest, request: Request):
     for old in prev:
         await otps_col.update_one({"_id": old["_id"]}, {"$set": {"used": True, "used_at": now.isoformat()}})
 
+    otp_doc_id = uuid.uuid4().hex
     await otps_col.insert_one(
         {
-            "_id": uuid.uuid4().hex,
+            "_id": otp_doc_id,
             "user_id": user["_id"],
             "email": email,
             "otp_hash": otp_hash,
@@ -267,8 +269,16 @@ async def send_reset_otp(payload: ForgotPasswordRequest, request: Request):
             customer_name=user.get("name", ""),
             otp_code=otp_code,
         )
+    except SMTPDeliveryError as exc:
+        _OTP_LAST_SENT.pop(email, None)
+        await otps_col.update_one({"_id": otp_doc_id}, {"$set": {"used": True, "used_at": utc_now_iso()}})
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=exc.user_message,
+        ) from exc
     except Exception as exc:
         _OTP_LAST_SENT.pop(email, None)
+        await otps_col.update_one({"_id": otp_doc_id}, {"$set": {"used": True, "used_at": utc_now_iso()}})
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=(
@@ -427,6 +437,11 @@ async def forgot_password(payload: ForgotPasswordRequest, request: Request):
             customer_name=user.get("name", ""),
             reset_url=reset_url,
         )
+    except SMTPDeliveryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=exc.user_message,
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,

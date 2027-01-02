@@ -590,3 +590,11 @@ async def admin_update_shop_info(payload: ShopInfoUpdate):
     updates["updated_at"] = utc_now_iso()
     await db_manager.db["shop_info"].update_one({"_id": "primary"}, {"$set": updates}, upsert=True)
     return await db_manager.db["shop_info"].find_one({"_id": "primary"})
+
+
+# --- Safe SMTP Diagnostics (Admin-Only, Never Exposes Secrets) ---
+@router.get("/smtp-status")
+async def admin_smtp_status():
+    from app.services.email_service import get_smtp_diagnostics
+
+    return get_smtp_diagnostics()
